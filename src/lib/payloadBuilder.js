@@ -307,6 +307,11 @@ export function buildPayload(model, userSettings, genType) {
   if (genType === "v2v" && userSettings.sourceVideoUrl) {
     payload[p.videoParam || "video"] = userSettings.sourceVideoUrl.trim();
   }
+  // Some v2v models also condition on a reference image (WAN 2.2 Fun Control, WAN 2.1 Mocha).
+  // The v2v form's reference-image card feeds it through refVideoUrl (taskDraft passes that field through).
+  if (genType === "v2v" && p.imageParam && userSettings.refVideoUrl?.trim()) {
+    payload[p.imageParam] = userSettings.refVideoUrl.trim();
+  }
 
   // Higgsfield Genjutsu models (v2v: Motion Transfer, Object Swap, Restyle)
   // Only what the studio shows is sent: in V→V the source video is sourceImageUrl (the field the studio shows and
@@ -327,7 +332,7 @@ export function buildPayload(model, userSettings, genType) {
   }
 
   // Source image/video/audio for avatar models.
-  if (genType === "avatar" && userSettings.sourceImageUrl) {
+  if (genType === "avatar" && userSettings.sourceImageUrl && !p.noSourceImage) {
     payload[p.imageParam || "image"] = userSettings.sourceImageUrl.trim();
     const auxiliaryImage = userSettings.sourceImageUrls?.find(url => url?.trim())?.trim();
     if (p.auxImageParam && auxiliaryImage) payload[p.auxImageParam] = auxiliaryImage;

@@ -4047,6 +4047,11 @@ export default function ProximaApp() {
       alert(`Please provide a source ${genType === "v2v" ? "video" : "image"}.`);
       return;
     }
+    // v2v models that condition the edit on a reference image (WAN 2.2 Fun Control, WAN 2.1 Mocha).
+    if (genType === "v2v" && selectedConfigs.some(m => m.params?.imageParam && !m.params?.sourceOptional) && !refVideoUrl.trim()) {
+      alert("This video model also needs a reference image — paste a URL in the Reference Image box.");
+      return;
+    }
     if (hfProblem) { alert(`${hfProblem}.`); return; }
     if (selectedConfigs.some(m => m.params?.requiresLastImage) && !endFrameUrl.trim() && sourceImageUrls.length === 0) {
       alert("Please add a second image for the end frame.");
@@ -5116,6 +5121,26 @@ export default function ProximaApp() {
                         )}
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.4 }}>
                           Required reference video URL. ({rv.map(m => m.name).join(", ")})
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* C2b: v2v reference image — models that condition the edit on an image (WAN 2.2 Fun Control, WAN 2.1 Mocha) */}
+                  {genType === "v2v" && (() => {
+                    const im = selectedModels.map(id => models.find(m => m.id === id)).filter(m => m?.params?.imageParam);
+                    if (im.length === 0) return null;
+                    return (
+                      <div className="card">
+                        <div className="card-title"><span>Reference Image{im.some(m => !m.params?.sourceOptional) ? " *" : ""}</span></div>
+                        <input type="text" className="prompt-area" style={{ minHeight: "auto", fontSize: 12, padding: 10 }}
+                          placeholder="Paste reference image URL (png/jpg)..." value={refVideoUrl}
+                          onChange={e => setRefVideoUrl(e.target.value)} />
+                        {refVideoUrl && (
+                          <img src={refVideoUrl} alt="Reference" style={{ width: "100%", maxHeight: 160, marginTop: 10, borderRadius: 8, border: "1px solid var(--border)", background: "#000" }} onError={e => { e.target.style.display = "none"; }} />
+                        )}
+                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.4 }}>
+                          Reference image the edit is conditioned on. ({im.map(m => m.name).join(", ")})
                         </div>
                       </div>
                     );

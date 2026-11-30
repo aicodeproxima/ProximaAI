@@ -346,7 +346,7 @@ test("maskSecrets: tokens, codes and keys never reach the output; everything els
   assert.ok(!maskSecrets('{"ok": true, "code": "K7QM-2XRP-9WTA-HC4D"}').includes("K7QM"), "invite code");
   assert.ok(!maskSecrets('"password":"hunter22x"').includes("hunter22x"));
   assert.ok(!maskSecrets("admin.1793038454.0123456789abcdef0123").includes("0123456789abcdef0123"), "older token shape");
-  for (const k of ["sb_secret_AbCdEf0123456789xyz", "wsk_live_0123456789abcdef", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlMTIz"]) assert.ok(!maskSecrets(`key ${k} end`).includes(k.slice(-10)), k.slice(0, 8));
+  for (const k of ["sb_secret_AbCdEf0123456789xyz", "wsk_live_AbCdEfGhIjKlMnOpQrStUvWxYz012345", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlMTIz"]) assert.ok(!maskSecrets(`key ${k} end`).includes(k.slice(-10)), k.slice(0, 8));
   assert.equal(maskSecrets("ok G1 member-needs-guard-build; 26 ok, 0 FAIL"), "ok G1 member-needs-guard-build; 26 ok, 0 FAIL");
 });
 
