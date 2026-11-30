@@ -1348,6 +1348,9 @@ body { background: transparent; color: var(--text-primary); font-family: ${fontB
   .hot-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; }
   .model-price { font-size: 13px; margin-left: auto; }
   .model-favorite-btn { width: 44px; height: 44px; font-size: 23px; border-radius: 10px; }
+  .model-search-clear { width: 44px; height: 44px; right: 3px; }
+  .model-search-input { padding-right: 52px !important; }
+  .model-picker-hint { font-size: 11px; margin: 2px 0 10px; }
 
   .settings-row { gap: 10px; }
   .settings-row label { font-size: 13px; }
