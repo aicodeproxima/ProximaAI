@@ -307,10 +307,25 @@ export function buildPayload(model, userSettings, genType) {
   if (genType === "v2v" && userSettings.sourceVideoUrl) {
     payload[p.videoParam || "video"] = userSettings.sourceVideoUrl.trim();
   }
-  // Some v2v models also condition on a reference image (WAN 2.2 Fun Control, WAN 2.1 Mocha).
-  // The v2v form's reference-image card feeds it through refVideoUrl (taskDraft passes that field through).
-  if (genType === "v2v" && p.imageParam && userSettings.refVideoUrl?.trim()) {
-    payload[p.imageParam] = userSettings.refVideoUrl.trim();
+  // Reference video for v2v models that take referenceVideos (e.g. video-reference workflows).
+  if (genType === "v2v" && p.referenceVideos && userSettings.refVideoUrl?.trim()) {
+    payload[p.referenceVideos] = [userSettings.refVideoUrl.trim()];
+  }
+  // Some v2v models condition on reference photo(s) / images (WAN 2.2 Fun Control, WAN 2.1 Mocha, Kling Reference, etc.).
+  if (genType === "v2v" && (p.imageParam || p.referenceImages)) {
+    const param = p.imageParam || p.referenceImages;
+    const refImgs = [];
+    if (userSettings.sourceImageUrls?.length) {
+      for (const u of userSettings.sourceImageUrls) {
+        if (u?.trim() && !refImgs.includes(u.trim())) refImgs.push(u.trim());
+      }
+    }
+    if (!p.referenceVideos && userSettings.refVideoUrl?.trim() && !refImgs.includes(userSettings.refVideoUrl.trim())) {
+      refImgs.push(userSettings.refVideoUrl.trim());
+    }
+    if (refImgs.length > 0) {
+      payload[param] = param === "image" ? refImgs[0] : refImgs;
+    }
   }
 
   // Higgsfield Genjutsu models (v2v: Motion Transfer, Object Swap, Restyle)

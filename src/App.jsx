@@ -34,7 +34,8 @@ import BackgroundLayer from "./lib/BackgroundLayer.jsx";
 import { planTaskSync, planLogSync, applyCloudUpdate, inputBackfill, historyRemovals, tombstonedItems } from "./lib/syncReconcile.js";
 import { batchLogItems, finishLogs, isOpenLog, sameLogContent, takeFinishedFromCloud, purgeLogsForDeleted, mergeLogs, restoredVersions, historyOnlyGenerations, restoreStrippedLogs } from "./lib/batchLog.js";
 import { mergeLoadedTasks, applyPoll, settlePoll, retryTask, nextPollDelay, pollErrorAction, planRepoll, isOrphan, orphanWindows, planOrphans, lostKieSubmits, KIE_LOST_ERROR, claimantLookupNeeded, planClaimOutcomes, lookupStale, unambiguousDeletes, submitMayHaveLanded, isInFlight, keyStatusAfter, rejectedKeyText, ORPHAN_GRACE_MS, LOOKUP_SKEW_MS, failTask, EXPIRED_ERROR, RESUME_WINDOW_MS } from "./lib/taskResume.js";
-import { MODEL_FAVORITES_SETTING, createModelFavoritesSetting, emptyModelFavorites, getCategoryFavoriteIds, readModelFavoritesSetting, toggleModelFavorite as toggleFavoriteInMap } from "./lib/modelFavorites.js";
+import { MODEL_FAVORITES_SETTING, createModelFavoritesSetting, emptyModelFavorites, emptyModelPins, getCategoryFavoriteIds, getCategoryPinnedIds, readModelFavoritesSetting, toggleModelFavorite as toggleFavoriteInMap, toggleModelPin as togglePinInMap } from "./lib/modelFavorites.js";
+import { sortPinnedFirst, searchModels } from "./lib/modelPicker.js";
 import { liveElapsedMs, progressPercent } from "./lib/taskTime.js";
 
 // Archived files nothing will own any more (a held archive whose clear was confirmed, review round 15 S5) go through
@@ -1130,7 +1131,15 @@ body { background: transparent; color: var(--text-primary); font-family: ${fontB
 .model-action-btn.clear:hover:not(:disabled) { background: rgba(239,68,68,0.1); }
 .model-action-btn:disabled { cursor: default; opacity: 0.4; }
 .model-grid { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; overflow-x: hidden; }
-.model-item { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 8px; transition: all 0.25s cubic-bezier(0.4,0,0.2,1); border: 1px solid transparent; }
+.model-item { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 8px; transition: all 0.25s cubic-bezier(0.4,0,0.2,1); border: 1px solid transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.model-item.pinned { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.22); }
+.pin-badge { display: inline-block; margin-left: 6px; font-size: 11px; line-height: 1; }
+.model-picker-hint { font-size: 10px; color: var(--text-muted); margin: 2px 0 8px; }
+.model-search-row { position: relative; margin: 0 0 8px; }
+.model-search-input { width: 100%; box-sizing: border-box; }
+.model-search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-muted); cursor: pointer; font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.model-search-clear:hover { color: var(--text-primary); border-color: var(--accent); }
+.model-empty { padding: 16px 10px; text-align: center; font-size: 12px; color: var(--text-muted); }
 .model-item:hover { background: rgba(99,102,241,0.06); border-color: rgba(99,102,241,0.1); }
 .model-item.selected { background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.25); box-shadow: 0 0 12px rgba(99,102,241,0.08); }
 .model-choice { min-width: 0; width: 100%; min-height: 38px; display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 0; row-gap: 3px; padding: 4px 0; border: 0; background: transparent; color: inherit; font-family: ${fontBody}; text-align: left; cursor: pointer; }
@@ -1750,6 +1759,11 @@ export default function ProximaApp() {
   const favoriteModelsRef = useRef(emptyModelFavorites());
   const favoriteModelsUpdatedAtRef = useRef(0);
   const favoriteSyncChainRef = useRef(Promise.resolve());
+  // Long-press pins ride in the same per-category setting as favorites (pinnedModelsByType); the per-category
+  // search box is ephemeral UI state keyed by type.
+  const [pinnedModelsByType, setPinnedModelsByType] = useState(() => emptyModelPins());
+  const pinnedModelsRef = useRef(emptyModelPins());
+  const [modelSearchByType, setModelSearchByType] = useState({});
   const [prompt, setPrompt] = useState("");
   const [negPrompt, setNegPrompt] = useState("");
   const [resolution, setResolution] = useState("1k");
@@ -1767,6 +1781,8 @@ export default function ProximaApp() {
   const [endFramePreview, setEndFramePreview] = useState("");
   const [endFrameStatus, setEndFrameStatus] = useState("");
   const [refVideoUrl, setRefVideoUrl] = useState("");
+  const [refVideoStatus, setRefVideoStatus] = useState("");
+  const [refImageStatus, setRefImageStatus] = useState("");
   // C3: avatar audio + driving-video inputs
   const [sourceAudioUrl, setSourceAudioUrl] = useState("");
   const [sourceAudioStatus, setSourceAudioStatus] = useState("");
@@ -1796,6 +1812,9 @@ export default function ProximaApp() {
   const audioInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const multiImageInputRef = useRef(null);
+  const refVideoInputRef = useRef(null);
+  const refImageInputRef = useRef(null);
+  const refMultiImageInputRef = useRef(null);
   const [tasks, setTasks] = useState([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [logs, setLogs] = useState([]);
@@ -1860,10 +1879,13 @@ export default function ProximaApp() {
   const restoreStashedFavorites = (fav) => {
     if (!fav || !(fav.resetAt > 0) || favoriteModelsUpdatedAtRef.current !== fav.resetAt) return null;
     const byType = fav.byType || emptyModelFavorites();
-    const setting = fav.setting ?? createModelFavoritesSetting(byType, fav.updatedAt || 0);
+    const pins = fav.setting?.pins ?? fav.pins ?? emptyModelPins();
+    const setting = fav.setting ?? createModelFavoritesSetting(byType, fav.updatedAt || 0, pins);
     favoriteModelsRef.current = byType;
+    pinnedModelsRef.current = pins;
     favoriteModelsUpdatedAtRef.current = fav.updatedAt || 0;
     setFavoriteModelsByType(byType);
+    setPinnedModelsByType(pins);
     setSetting(localModelFavoritesKey(fav.scope || getDeviceId()), setting);
     putBackQueuedUploads(fav.queued || []);
     return setting;
@@ -2251,9 +2273,12 @@ export default function ProximaApp() {
     setLogs([]);
     setSelectedModels([]);
     const emptyFavorites = emptyModelFavorites();
+    const emptyPins = emptyModelPins();
     favoriteModelsRef.current = emptyFavorites;
+    pinnedModelsRef.current = emptyPins;
     favoriteModelsUpdatedAtRef.current = 0;
     setFavoriteModelsByType(emptyFavorites);
+    setPinnedModelsByType(emptyPins);
     setKeyStatus("unknown");
     setKeyInput("");
     setBalance(null);
@@ -2304,8 +2329,10 @@ export default function ProximaApp() {
       let localFavoriteSnapshot = readModelFavoritesSetting(localFavoriteValue);
       if (!cancelled) {
         favoriteModelsRef.current = localFavoriteSnapshot.byType;
+        pinnedModelsRef.current = localFavoriteSnapshot.pins;
         favoriteModelsUpdatedAtRef.current = localFavoriteSnapshot.updatedAt;
         setFavoriteModelsByType(localFavoriteSnapshot.byType);
+        setPinnedModelsByType(localFavoriteSnapshot.pins);
       }
       // The WaveSpeed key lives on the server now: drop any copy an older build left in this browser.
       if (await getSetting("apiKey")) setSetting("apiKey", "");
@@ -2431,10 +2458,12 @@ export default function ProximaApp() {
           chosenFavoriteSnapshot = remoteFavoriteSnapshot;
         }
         favoriteModelsRef.current = chosenFavoriteSnapshot.byType;
+        pinnedModelsRef.current = chosenFavoriteSnapshot.pins;
         favoriteModelsUpdatedAtRef.current = chosenFavoriteSnapshot.updatedAt;
         setFavoriteModelsByType(chosenFavoriteSnapshot.byType);
+        setPinnedModelsByType(chosenFavoriteSnapshot.pins);
         if (pendingFavoriteWrite?.data || (remoteFavoriteValue != null && chosenFavoriteSnapshot === remoteFavoriteSnapshot)) {
-          setSetting(localModelFavoritesKey(favoriteScope), createModelFavoritesSetting(chosenFavoriteSnapshot.byType, chosenFavoriteSnapshot.updatedAt));
+          setSetting(localModelFavoritesKey(favoriteScope), createModelFavoritesSetting(chosenFavoriteSnapshot.byType, chosenFavoriteSnapshot.updatedAt, chosenFavoriteSnapshot.pins));
         }
 
         // Merge settings: cloud wins for keys not set locally
@@ -3818,11 +3847,19 @@ export default function ProximaApp() {
 
   const models = useMemo(() => visibleModels(genType, providerKeys), [genType, providerKeys]);   // stable for unitQuotes' memo
   const categoryFavoriteIds = getCategoryFavoriteIds(favoriteModelsByType, genType);
+  const categoryPinnedIds = getCategoryPinnedIds(pinnedModelsByType, genType);
+  // Favorites pin automatically; long-press pins manually. Both float to the top of the grid, in registry order,
+  // and the per-category search box filters whatever is visible.
+  const pickerModels = useMemo(() => {
+    const pinned = new Set([...categoryFavoriteIds, ...categoryPinnedIds]);
+    return searchModels(sortPinnedFirst(models, pinned), modelSearchByType[genType]);
+  }, [models, categoryFavoriteIds, categoryPinnedIds, modelSearchByType, genType]);
   const favoriteModelCount = Object.keys(MODELS).reduce(
     (total, type) => total + getCategoryFavoriteIds(favoriteModelsByType, type).length,
     0,
   );
   const categoryFavoriteSet = new Set(categoryFavoriteIds);
+  const categoryPinnedSet = new Set(categoryPinnedIds);
   const selectedFavoriteSet = new Set(selectedModels);
   const categoryFavoritesSelected = categoryFavoriteIds.length > 0
     && selectedModels.length === categoryFavoriteIds.length
@@ -3900,13 +3937,15 @@ export default function ProximaApp() {
     setSelectedModels(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
 
-  function persistModelFavorites(nextByType) {
+  function persistModelFavorites(nextByType, nextPins) {
     const scope = getDeviceId();
     const updatedAt = Math.max(Date.now(), favoriteModelsUpdatedAtRef.current + 1);
-    const snapshot = createModelFavoritesSetting(nextByType, updatedAt);
+    const snapshot = createModelFavoritesSetting(nextByType, updatedAt, nextPins);
     favoriteModelsRef.current = snapshot.byType;
+    pinnedModelsRef.current = snapshot.pins;
     favoriteModelsUpdatedAtRef.current = updatedAt;
     setFavoriteModelsByType(snapshot.byType);
+    setPinnedModelsByType(snapshot.pins);
     setSetting(localModelFavoritesKey(scope), snapshot);
 
     // Queue before the cloud call so a refresh, lost connection, or tab close can
@@ -3929,7 +3968,46 @@ export default function ProximaApp() {
   }
 
   function toggleFavoriteModel(type, modelId) {
-    persistModelFavorites(toggleFavoriteInMap(favoriteModelsRef.current, type, modelId));
+    persistModelFavorites(toggleFavoriteInMap(favoriteModelsRef.current, type, modelId), pinnedModelsRef.current);
+  }
+
+  function togglePinModel(type, modelId) {
+    persistModelFavorites(favoriteModelsRef.current, togglePinInMap(pinnedModelsRef.current, type, modelId));
+  }
+
+  // ─── MODEL PICKER: long-press to pin ───
+  // A press that outlasts LONG_PRESS_MS pins (or unpins) the model; the click the browser synthesizes right after
+  // the release is swallowed once so the pin doesn't also toggle selection. Movement (a scroll) cancels the timer.
+  const LONG_PRESS_MS = 500;
+  const longPressTimerRef = useRef(null);
+  const longPressFiredRef = useRef(null);
+  function startModelLongPress(e, id) {
+    if (e.type === "mousedown" && e.button !== 0) return;
+    cancelModelLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressFiredRef.current = id;
+      togglePinModel(genType, id);
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch { /* unsupported */ } }
+      // A long-press without a following synthetic click (e.g. pointer released elsewhere) must not swallow
+      // the model's NEXT normal click.
+      setTimeout(() => { if (longPressFiredRef.current === id) longPressFiredRef.current = null; }, 800);
+    }, LONG_PRESS_MS);
+  }
+  function cancelModelLongPress() {
+    if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; }
+  }
+  function swallowLongPressClick(id) {
+    if (longPressFiredRef.current === id) { longPressFiredRef.current = null; return true; }
+    return false;
+  }
+  function handleModelChoiceClick(id) {
+    if (swallowLongPressClick(id)) return;
+    toggleModel(id);
+  }
+  function handleFavoriteClick(id) {
+    if (swallowLongPressClick(id)) return;
+    toggleFavoriteModel(genType, id);
   }
 
   // ─── FILE UPLOAD ───
@@ -4017,17 +4095,77 @@ export default function ProximaApp() {
     if (videoInputRef.current) videoInputRef.current.value = "";
   }
 
+  // Reference video upload (for i2v/v2v models with params.referenceVideos)
+  async function handleRefVideoSelect(e) {
+    const file = (e.target.files || [])[0];
+    if (!file) return;
+    setRefVideoStatus("uploading");
+    try {
+      const url = await uploadSingleFile(file);
+      if (url) { setRefVideoUrl(url); setRefVideoStatus("done"); }
+      else setRefVideoStatus("error");
+    } catch (err) {
+      console.warn("[ref-video]", err?.message || err);
+      setRefVideoStatus("error");
+    }
+    if (refVideoInputRef.current) refVideoInputRef.current.value = "";
+  }
+
+  // Reference photo / image upload (for v2v models conditioning on image(s))
+  async function handleRefImageSelect(e) {
+    const file = (e.target.files || [])[0];
+    if (!file) return;
+    setRefImageStatus("uploading");
+    try {
+      const url = await uploadSingleFile(file);
+      if (url) {
+        setSourceImageUrls(prev => [url, ...prev.slice(1)]);
+        if (!selectedModels.some(id => models.find(m => m.id === id)?.params?.referenceVideos)) {
+          setRefVideoUrl(url);
+        }
+        setRefImageStatus("done");
+      } else {
+        setRefImageStatus("error");
+      }
+    } catch (err) {
+      console.warn("[ref-image]", err?.message || err);
+      setRefImageStatus("error");
+    }
+    if (refImageInputRef.current) refImageInputRef.current.value = "";
+  }
+
+  async function handleAdditionalRefImageSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setRefImageStatus("uploading");
+    try {
+      const results = await Promise.allSettled(files.map(f => uploadSingleFile(f)));
+      const urls = results.filter(r => r.status === "fulfilled" && r.value).map(r => r.value);
+      if (urls.length > 0) {
+        setSourceImageUrls(prev => [...prev, ...urls].slice(0, 10));
+        setRefImageStatus("done");
+      } else {
+        setRefImageStatus("error");
+      }
+    } catch (err) {
+      console.warn("[ref-multi-image]", err?.message || err);
+      setRefImageStatus("error");
+    }
+    if (refMultiImageInputRef.current) refMultiImageInputRef.current.value = "";
+  }
+
   function clearSourceImage() {
     setSourceImageUrl("");
     setSourceImageUrls([]);
     setSourcePreview("");
     setUploadStatus("");
+    setRefImageStatus("");
   }
 
   // Compute reference capacity across selected image-input models. Singular
   // endpoints still receive only the first image in buildPayload.
   const maxImagesAllowed = (() => {
-    if (!['i2i', 'i2v', 'avatar'].includes(genType) || selectedModels.length === 0) return 1;
+    if (!['i2i', 'i2v', 'avatar', 'v2v'].includes(genType) || selectedModels.length === 0) return 1;
     const caps = selectedModels.map(id => {
       const m = models.find(x => x.id === id);
       return m?.params?.maxImages || 1;
@@ -4047,9 +4185,14 @@ export default function ProximaApp() {
       alert(`Please provide a source ${genType === "v2v" ? "video" : "image"}.`);
       return;
     }
-    // v2v models that condition the edit on a reference image (WAN 2.2 Fun Control, WAN 2.1 Mocha).
-    if (genType === "v2v" && selectedConfigs.some(m => m.params?.imageParam && !m.params?.sourceOptional) && !refVideoUrl.trim()) {
-      alert("This video model also needs a reference image — paste a URL in the Reference Image box.");
+    // v2v models that condition the edit on a reference image (WAN 2.2 Fun Control, WAN 2.1 Mocha, Kling Reference, etc.).
+    if (genType === "v2v" && selectedConfigs.some(m => (m.params?.imageParam || m.params?.referenceImages) && !m.params?.sourceOptional) && !refVideoUrl.trim() && sourceImageUrls.length === 0) {
+      alert("This video model also needs a reference photo — upload or paste a URL in the Reference Photo box.");
+      return;
+    }
+    // models requiring a reference video
+    if ((genType === "i2v" || genType === "v2v") && selectedConfigs.some(m => m.params?.referenceVideos && !m.params?.sourceOptional) && !refVideoUrl.trim()) {
+      alert("This model needs a reference video — upload or paste a URL in the Reference Video box.");
       return;
     }
     if (hfProblem) { alert(`${hfProblem}.`); return; }
@@ -5106,41 +5249,109 @@ export default function ProximaApp() {
                     );
                   })()}
 
-                  {/* C2: Reference Video — for i2v models that declare params.referenceVideos (videos[]) */}
-                  {genType === "i2v" && (() => {
+                  {/* C2: Reference Video — for i2v and v2v models that declare params.referenceVideos */}
+                  {(genType === "i2v" || genType === "v2v") && (() => {
                     const rv = selectedModels.map(id => models.find(m => m.id === id)).filter(m => m?.params?.referenceVideos);
                     if (rv.length === 0) return null;
                     return (
                       <div className="card">
-                        <div className="card-title"><span>Reference Video *</span></div>
+                        <div className="card-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span>Reference Video{rv.some(m => !m.params?.sourceOptional) ? " *" : " (optional)"}</span>
+                          {refVideoStatus === "done" && <span style={{ color: "var(--success)", fontSize: 10, fontWeight: 400 }}>✓ Uploaded</span>}
+                          {refVideoStatus === "uploading" && <span className="pulse" style={{ color: "var(--accent)", fontSize: 10, fontWeight: 400 }}>⏳ Uploading...</span>}
+                          {refVideoStatus === "error" && <span style={{ color: "var(--error)", fontSize: 10, fontWeight: 400 }}>✗ Upload failed — try URL</span>}
+                        </div>
+                        <input type="file" ref={refVideoInputRef} accept="video/*" style={{ display: "none" }} onChange={handleRefVideoSelect} />
+                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                          <button type="button" onClick={() => refVideoInputRef.current?.click()}
+                            style={{ flex: 1, padding: "10px 8px", background: "var(--bg-input)", border: "2px dashed var(--border)", borderRadius: 8, color: "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontFamily: fontBody }}>🎬 Upload Reference Video</button>
+                        </div>
                         <input type="text" className="prompt-area" style={{ minHeight: "auto", fontSize: 12, padding: 10 }}
-                          placeholder="Paste reference video URL (mp4)..." value={refVideoUrl}
-                          onChange={e => setRefVideoUrl(e.target.value)} />
+                          placeholder="Or paste reference video URL (mp4)..." value={refVideoUrl}
+                          onChange={e => { setRefVideoUrl(e.target.value); setRefVideoStatus(e.target.value ? "done" : ""); }} />
                         {refVideoUrl && (
-                          <video src={refVideoUrl} style={{ width: "100%", maxHeight: 160, marginTop: 10, borderRadius: 8, border: "1px solid var(--border)", background: "#000" }} controls muted />
+                          <div style={{ marginTop: 10, position: "relative" }}>
+                            <video src={refVideoUrl} style={{ width: "100%", maxHeight: 160, borderRadius: 8, border: "1px solid var(--border)", background: "#000" }} controls muted />
+                            <button type="button" onClick={() => { setRefVideoUrl(""); setRefVideoStatus(""); }}
+                              style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,0.8)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 6, width: 26, height: 26, cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                          </div>
                         )}
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.4 }}>
-                          Required reference video URL. ({rv.map(m => m.name).join(", ")})
+                          Reference video for motion or character conditioning. ({rv.map(m => m.name).join(", ")})
                         </div>
                       </div>
                     );
                   })()}
 
-                  {/* C2b: v2v reference image — models that condition the edit on an image (WAN 2.2 Fun Control, WAN 2.1 Mocha) */}
+                  {/* C2b: v2v reference photo / image — models that condition the edit on image(s) (WAN 2.2 Fun Control, WAN 2.1 Mocha, Kling Reference, Seedance Edit, etc.) */}
                   {genType === "v2v" && (() => {
-                    const im = selectedModels.map(id => models.find(m => m.id === id)).filter(m => m?.params?.imageParam);
+                    const im = selectedModels.map(id => models.find(m => m.id === id)).filter(m => m?.params?.imageParam || m?.params?.referenceImages);
                     if (im.length === 0) return null;
+                    const maxRef = Math.max(1, ...im.map(m => m?.params?.maxImages || 1));
+                    const hasRefVideoModel = selectedModels.some(id => models.find(m => m.id === id)?.params?.referenceVideos);
+                    const primaryRefImage = sourceImageUrls[0] || (!hasRefVideoModel ? refVideoUrl : "");
                     return (
                       <div className="card">
-                        <div className="card-title"><span>Reference Image{im.some(m => !m.params?.sourceOptional) ? " *" : ""}</span></div>
+                        <div className="card-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span>Reference Photo{im.some(m => !m.params?.sourceOptional) ? " *" : " (optional)"}</span>
+                          {refImageStatus === "done" && <span style={{ color: "var(--success)", fontSize: 10, fontWeight: 400 }}>✓ Uploaded</span>}
+                          {refImageStatus === "uploading" && <span className="pulse" style={{ color: "var(--accent)", fontSize: 10, fontWeight: 400 }}>⏳ Uploading...</span>}
+                          {refImageStatus === "error" && <span style={{ color: "var(--error)", fontSize: 10, fontWeight: 400 }}>✗ Upload failed — try URL</span>}
+                        </div>
+                        <input type="file" ref={refImageInputRef} accept="image/*" style={{ display: "none" }} onChange={handleRefImageSelect} />
+                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                          <button type="button" onClick={() => refImageInputRef.current?.click()}
+                            style={{ flex: 1, padding: "10px 8px", background: "var(--bg-input)", border: "2px dashed var(--border)", borderRadius: 8, color: "var(--text-secondary)", cursor: "pointer", fontSize: 12, fontFamily: fontBody }}>📁 Upload Reference Photo</button>
+                        </div>
                         <input type="text" className="prompt-area" style={{ minHeight: "auto", fontSize: 12, padding: 10 }}
-                          placeholder="Paste reference image URL (png/jpg)..." value={refVideoUrl}
-                          onChange={e => setRefVideoUrl(e.target.value)} />
-                        {refVideoUrl && (
-                          <img src={refVideoUrl} alt="Reference" style={{ width: "100%", maxHeight: 160, marginTop: 10, borderRadius: 8, border: "1px solid var(--border)", background: "#000" }} onError={e => { e.target.style.display = "none"; }} />
+                          placeholder="Or paste reference image URL (png/jpg)..."
+                          value={primaryRefImage}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setSourceImageUrls(prev => val ? [val, ...prev.slice(1)] : prev.slice(1));
+                            if (!hasRefVideoModel) setRefVideoUrl(val);
+                            setRefImageStatus(val ? "done" : "");
+                          }} />
+                        {primaryRefImage && (
+                          <div style={{ marginTop: 10, position: "relative" }}>
+                            <img src={primaryRefImage} alt="Reference" style={{ width: "100%", maxHeight: 160, objectFit: "contain", borderRadius: 8, border: "1px solid var(--border)", background: "#000" }} onError={e => { e.target.style.display = "none"; }} />
+                            <button type="button" onClick={() => {
+                              setSourceImageUrls(prev => prev.slice(1));
+                              if (!hasRefVideoModel) setRefVideoUrl("");
+                              setRefImageStatus("");
+                            }} style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,0.8)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 6, width: 26, height: 26, cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                          </div>
+                        )}
+                        {maxRef > 1 && (
+                          <div style={{ marginTop: 10, borderTop: "1px solid var(--border)", paddingTop: 10 }}>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 6 }}>
+                              Additional Reference Photos ({Math.max(0, sourceImageUrls.length - 1)}/{maxRef - 1} max)
+                            </div>
+                            {sourceImageUrls.length > 1 && (
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                                {sourceImageUrls.slice(1).map((url, i) => (
+                                  <div key={i} style={{ position: "relative", width: 60, height: 60 }}>
+                                    <img src={url} alt={`Ref ${i+2}`} style={{ width: 60, height: 60, objectFit: "cover", borderRadius: 6, border: "1px solid var(--border)" }} />
+                                    <div style={{ position: "absolute", bottom: 2, left: 2, background: "rgba(0,0,0,0.7)", color: "#a78bfa", fontSize: 8, padding: "1px 4px", borderRadius: 3 }}>Ref {i+2}</div>
+                                    <button type="button" onClick={() => setSourceImageUrls(prev => prev.filter((_, idx) => idx !== i + 1))}
+                                      style={{ position: "absolute", top: -4, right: -4, background: "var(--error)", color: "white", border: "none", borderRadius: "50%", width: 18, height: 18, cursor: "pointer", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {sourceImageUrls.length < maxRef && (
+                              <>
+                                <input type="file" ref={refMultiImageInputRef} accept="image/*" multiple style={{ display: "none" }} onChange={handleAdditionalRefImageSelect} />
+                                <button type="button" onClick={() => refMultiImageInputRef.current?.click()}
+                                  style={{ padding: "6px 10px", background: "var(--bg-input)", border: "1px dashed var(--border)", borderRadius: 6, color: "var(--text-secondary)", cursor: "pointer", fontSize: 11 }}>
+                                  + Add Photo
+                                </button>
+                              </>
+                            )}
+                          </div>
                         )}
                         <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.4 }}>
-                          Reference image the edit is conditioned on. ({im.map(m => m.name).join(", ")})
+                          Reference photo(s) the edit or motion is conditioned on. ({im.map(m => m.name).join(", ")})
                         </div>
                       </div>
                     );
@@ -5224,17 +5435,38 @@ export default function ProximaApp() {
                           onClick={() => setSelectedModels([])} disabled={selectedModels.length === 0}>NONE</button>
                       </div>
                     </div>
+                    <div className="model-picker-hint">★ favorites pin automatically · long-press a model to pin it to the top</div>
+                    <div className="model-search-row">
+                      <input type="text" className="prompt-area model-search-input" style={{ minHeight: "auto", fontSize: 12, padding: "9px 34px 9px 10px" }}
+                        placeholder={`Search ${TYPE_LABELS[genType]} models...`}
+                        aria-label={`Search ${TYPE_LABELS[genType]} models`}
+                        value={modelSearchByType[genType] || ""}
+                        onChange={e => setModelSearchByType(prev => ({ ...prev, [genType]: e.target.value }))} />
+                      {(modelSearchByType[genType] || "").trim() !== "" && (
+                        <button type="button" className="model-search-clear" aria-label="Clear search"
+                          onClick={() => setModelSearchByType(prev => ({ ...prev, [genType]: "" }))}>✕</button>
+                      )}
+                    </div>
                     <div className="model-grid">
-                      {models.map(m => {
+                      {pickerModels.map(m => {
                         const isSelected = selectedModels.includes(m.id);
                         const isFavorite = categoryFavoriteSet.has(m.id);
+                        const isPinned = categoryPinnedSet.has(m.id);
                         return (
-                          <div key={m.id} className={`model-item ${isSelected ? "selected" : ""}`}>
+                          <div key={m.id} className={`model-item ${isSelected ? "selected" : ""} ${isPinned ? "pinned" : ""}`}
+                            title={isPinned ? "Pinned — long-press to unpin" : "Long-press to pin to the top"}
+                            onTouchStart={e => startModelLongPress(e, m.id)}
+                            onTouchMove={cancelModelLongPress}
+                            onTouchEnd={cancelModelLongPress}
+                            onMouseDown={e => startModelLongPress(e, m.id)}
+                            onMouseUp={cancelModelLongPress}
+                            onMouseLeave={cancelModelLongPress}
+                            onContextMenu={e => e.preventDefault()}>
                             <button type="button" className="model-choice" aria-pressed={isSelected} title={m.name}
                               aria-label={`${isSelected ? "Deselect" : "Select"} ${m.name}`}
-                              onClick={() => toggleModel(m.id)}>
+                              onClick={() => handleModelChoiceClick(m.id)}>
                               <span className="model-check" aria-hidden="true">{isSelected ? "✓" : ""}</span>
-                              <span className="model-name">{m.name}</span>
+                              <span className="model-name">{m.name}{isPinned && <span className="pin-badge" aria-hidden="true">📌</span>}</span>
                               <span className="model-meta">
                                 {m.hot && <span className="hot-badge">HOT</span>}
                                 {m.flagship && <span className="hot-badge" style={{ background: "var(--accent)" }}>★</span>}
@@ -5252,12 +5484,17 @@ export default function ProximaApp() {
                               aria-pressed={isFavorite}
                               aria-label={`${isFavorite ? "Remove" : "Add"} ${m.name} ${isFavorite ? "from" : "to"} favorites`}
                               title={`${isFavorite ? "Remove from" : "Add to"} ${TYPE_LABELS[genType]} favorites`}
-                              onClick={() => toggleFavoriteModel(genType, m.id)}>
+                              onClick={() => handleFavoriteClick(m.id)}>
                               <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
                             </button>
                           </div>
                         );
                       })}
+                      {pickerModels.length === 0 && (
+                        <div className="model-empty">
+                          No {TYPE_LABELS[genType]} models match “{(modelSearchByType[genType] || "").trim()}”.
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -6641,9 +6878,12 @@ export default function ProximaApp() {
                         return;
                       }
                       const emptyFavorites = emptyModelFavorites();
+                      const emptyPins = emptyModelPins();
                       favoriteModelsRef.current = emptyFavorites;
+                      pinnedModelsRef.current = emptyPins;
                       favoriteModelsUpdatedAtRef.current = resetFavoritesAt;
                       setFavoriteModelsByType(emptyFavorites);
+                      setPinnedModelsByType(emptyPins);
                       setSelectedModels([]);
                       removeFailedSync("model-favorites", favoriteScope);
                       const takenUploads = [...takeQueuedUploads("task", [...plannedTaskIds]), ...takeQueuedUploads("history", [...plannedLogIds])];

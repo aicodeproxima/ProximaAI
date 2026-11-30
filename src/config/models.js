@@ -1241,7 +1241,7 @@ export const MODELS = {
       params: { resolution: null, negativePrompt: false, seed: false,
         optional: { keepOriginalSound: { paramName: "keep_original_sound", type: "boolean", default: true } } } },
     { id: "kwaivgi/kling-video-o3-4k/video-reference", name: "Kling O3 4K Video Reference", provider: "Kwaivgi", price: 2.31,
-      params: { resolution: null, aspectRatio: AR_KLING, duration: { options: DUR_3_15, default: 5 }, negativePrompt: false, seed: false,
+      params: { resolution: null, aspectRatio: AR_KLING, duration: { options: DUR_3_15, default: 5 }, negativePrompt: false, seed: false, videoParam: "video", imageParam: "images", maxImages: 4, sourceOptional: true,
         optional: { keepOriginalSound: { paramName: "keep_original_sound", type: "boolean", default: true } } } },
 
     // ByteDance Seedance 2.5 video editing + extension
