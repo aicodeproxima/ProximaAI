@@ -3,7 +3,10 @@
 // top of their category's grid, in the registry's family/release order. The rest keep that order too.
 
 export function sortPinnedFirst(list, pinnedIds) {
-  const pinned = new Set(Array.isArray(pinnedIds) ? pinnedIds : []);
+  // Accepts an array of ids or a Set (the picker passes a Set of favorites + pins).
+  const pinned = pinnedIds instanceof Set
+    ? new Set(pinnedIds)
+    : new Set(Array.isArray(pinnedIds) ? pinnedIds : []);
   if (pinned.size === 0) return list;
   const top = [];
   const rest = [];

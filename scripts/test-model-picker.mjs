@@ -28,6 +28,12 @@ test("sortPinnedFirst keeps unknown pinned ids out of the result", () => {
   assert.deepEqual(sortPinnedFirst(list, ["zzz", "a"]).map(m => m.id), ["a", "b"]);
 });
 
+test("sortPinnedFirst accepts a Set of ids (the picker passes one)", () => {
+  const list = M("a", "b", "c", "d");
+  const out = sortPinnedFirst(list, new Set(["d", "b"]));
+  assert.deepEqual(out.map(m => m.id), ["b", "d", "a", "c"]);
+});
+
 test("searchModels matches the display name case-insensitively", () => {
   const list = M("magi-2", "Magi-1 24B", "seedream 5.5", "qwen");
   assert.deepEqual(searchModels(list, "MAGI").map(m => m.id), ["magi-2", "Magi-1 24B"]);
