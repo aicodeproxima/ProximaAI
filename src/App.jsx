@@ -5471,6 +5471,13 @@ export default function ProximaApp() {
                             const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
                             if (top > 60 || top < -20) settle();
                           }, 850);
+                          // Chrome's own focus-scroll can still run after the keyboard has settled; re-assert once more.
+                          window.setTimeout(() => {
+                            const scroller = el.closest(".content");
+                            if (!scroller || document.activeElement !== el) return;
+                            const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+                            if (top > 60 || top < -20) settle();
+                          }, 1600);
                         }}
                         onBlur={() => {
                           const grid = document.querySelector(".model-grid");
