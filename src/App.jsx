@@ -4621,8 +4621,8 @@ export default function ProximaApp() {
     setBulkSaving(false);
     const noun = n => (n === 1 ? "file" : "files");
     if (failed === 0) setAccountToast(`💾 Saved ${ok} ${noun(ok)} to Downloads`);
-    else if (ok === 0) setAccountToast(`💾 Couldn't save any files — the browser blocked the downloads`);
-    else setAccountToast(`💾 Saved ${ok} of ${files.length} ${noun(files.length)} — ${failed} ${noun(failed)} blocked by the browser`);
+    else if (ok === 0) setAccountToast(`💾 No files were saved — all ${files.length} downloads failed`);
+    else setAccountToast(`💾 Saved ${ok} of ${files.length} ${noun(files.length)} — ${failed} ${noun(failed)} failed to download`);
     setTimeout(() => setAccountToast(""), 6000);
   };
 
