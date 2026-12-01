@@ -750,6 +750,11 @@ function AccountModal({ onClose, onSaved, onPasswordReset }) {
       // A change that went through also signs this device out (its new token was in the lost answer), so the next sign-in
       // needs the new password: say so, or the old one gets typed and counts toward the lock.
       setError(changeFailedText(err, { saved: "your password changed", nothing: "your password did not change", unsure: "If it changed, the new password is the one that works, and this device will soon ask you to sign in again." }));
+      // TODO(human): turn the unknown outcome into a known one. change_my_password signs out every session when it
+      // succeeds, so when the answer was lost (no err.code) this device's old token keeps working only if the password
+      // did NOT change. Decide whether to ask the server (e.g. `await getMyAccount()`): a refused session signs this
+      // device out with "This device was signed out: a password change…"; a working one means "Your password did not
+      // change." What should each case show, and should rename (its new name shows in getMyAccount) do the same?
     }
     finally { setBusy(false); setCurrentPassword(""); }
   }
@@ -1195,15 +1200,19 @@ body { background: transparent; color: var(--text-primary); font-family: ${fontB
 .sel-count { font-family: ${font}; font-size: 13px; color: var(--text-primary); font-weight: 700; }
 .sel-actions { display: flex; gap: 6px; }
 .sel-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.sel-chip, .sel-del, .sel-cancel, .sel-launch { font-family: ${font}; font-size: 11px; font-weight: 600; border-radius: 8px; padding: 7px 11px; border: 1px solid var(--glass-border); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.sel-chip, .sel-del, .sel-save, .sel-cancel, .sel-launch { font-family: ${font}; font-size: 11px; font-weight: 600; border-radius: 8px; padding: 7px 11px; border: 1px solid var(--glass-border); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
 .sel-chip:hover, .sel-cancel:hover, .sel-launch:hover { background: rgba(99,102,241,0.12); color: var(--text-primary); }
 .sel-launch { color: var(--accent); border-color: rgba(99,102,241,0.3); }
 .sel-chip-amber { color: var(--amber); border-color: rgba(245,158,11,0.3); }
 .sel-del { color: #fff; background: var(--error); border-color: var(--error); }
 .sel-del:disabled { background: rgba(239,68,68,0.35); cursor: default; opacity: 0.7; }
+.sel-save { color: #fff; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-color: transparent; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+.sel-save:hover { filter: brightness(1.08); }
+.sel-save:disabled { opacity: 0.6; cursor: default; filter: none; box-shadow: none; }
 @media (max-width: 768px) {
   .sel-actions { width: 100%; }
   .sel-del { flex: 1; min-height: 44px; padding: 11px 14px; font-size: 13px; }
+  .sel-save { flex: 1; min-height: 44px; padding: 11px 14px; font-size: 13px; }
   .sel-cancel { min-height: 44px; padding: 11px 16px; font-size: 13px; }
   .sel-chip, .sel-launch { min-height: 42px; padding: 10px 13px; font-size: 12px; }
 }
@@ -1836,6 +1845,7 @@ export default function ProximaApp() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
   // ── Bulk-select / delete generation LOGS (separate from generations above) ──
   const [logSelectMode, setLogSelectMode] = useState(false);
   const [logSelectedIds, setLogSelectedIds] = useState(() => new Set());
@@ -4445,24 +4455,42 @@ export default function ProximaApp() {
   }
 
   // ─── Stable handlers for CockpitTaskCard (perf fix #1: React.memo) ───
+  // Saves one media file to the device with a programmatic anchor download — the same
+  // mechanism as the card's single ↓ Download. No dialogs: Android Chrome starts each
+  // download immediately (files land in Downloads) without asking to accept anything,
+  // and every file is its own individual download.
+  const saveOneFileToDevice = useCallback(async (url, task, outIndex) => {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const blob = await resp.blob();
+    const gType = task.genType || "";
+    const isVideo = gType === "t2v" || gType === "i2v" || gType === "v2v" || gType === "avatar" || blob.type.startsWith("video");
+    let ext = "png";
+    if (isVideo) ext = "mp4";
+    else if (blob.type === "image/jpeg") ext = "jpg";
+    else if (blob.type === "image/webp") ext = "webp";
+    else if (blob.type === "image/gif") ext = "gif";
+    else if (blob.type === "image/png") ext = "png";
+    const model = (task.modelName || "ProximaAI").replace(/\s+/g, "_");
+    const fname = `${model}_${outIndex + 1}_${Date.now()}.${ext}`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+    return fname;
+  }, []);
+
   const onDownloadTask = useCallback(async (task) => {
     try {
       const url = task.outputs?.[0];
       if (!url) return;
-      const resp = await fetch(url);
-      const blob = await resp.blob();
-      const tgt = task.genType || "image";
-      const ext = (tgt === "t2v" || tgt === "i2v" || tgt === "avatar" || blob.type.startsWith("video")) ? "mp4" : "png";
-      const fname = `${task.modelName.replace(/\s+/g, "_")}_${Date.now()}.${ext}`;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = fname;
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 100);
+      await saveOneFileToDevice(url, task, 0);
     } catch (e) { console.log("Direct download blocked, opening in new tab"); window.open(task.outputs?.[0], "_blank"); }
-  }, []);
+  }, [saveOneFileToDevice]);
 
   const onCloudArchiveTask = useCallback(async (task) => {
     if (task.isArchived) return;
@@ -4571,6 +4599,32 @@ export default function ProximaApp() {
     });
   }, []);
   const exitSelectMode = useCallback(() => { setSelectMode(false); setSelectedIds(new Set()); }, []);
+
+  // Bulk-save (gallery select bar): downloads every file of every selected generation to
+  // the device, one individual download per image/video — no archive, no confirm dialogs,
+  // no system prompts. Sequential with a short stagger so the download manager keeps each
+  // file separate. Failures are counted and reported honestly; they never open tabs.
+  const saveSelectedTasks = async () => {
+    if (bulkSaving) return;
+    const idSet = new Set(selectedIds);
+    const targets = tasks.filter(t => idSet.has(t.id) && (t.status === "completed" || t.status === "failed") && (t.outputs || []).length > 0);
+    const files = targets.flatMap(t => (t.outputs || []).map((url, i) => ({ url, task: t, i })));
+    if (files.length === 0) return;
+    setBulkSaving(true);
+    let ok = 0, failed = 0;
+    for (let f = 0; f < files.length; f++) {
+      const { url, task, i } = files[f];
+      try { await saveOneFileToDevice(url, task, i); ok++; }
+      catch (e) { failed++; console.log("Bulk save failed for", url, e); }
+      if (f < files.length - 1) await new Promise(r => setTimeout(r, 350));
+    }
+    setBulkSaving(false);
+    const noun = n => (n === 1 ? "file" : "files");
+    if (failed === 0) setAccountToast(`💾 Saved ${ok} ${noun(ok)} to Downloads`);
+    else if (ok === 0) setAccountToast(`💾 Couldn't save any files — the browser blocked the downloads`);
+    else setAccountToast(`💾 Saved ${ok} of ${files.length} ${noun(files.length)} — ${failed} ${noun(failed)} blocked by the browser`);
+    setTimeout(() => setAccountToast(""), 6000);
+  };
 
   // Delete every task whose id is currently selected. Mirrors the existing
   // "Clear Outputs" safety pattern (snapshot first) but scoped to a chosen set,
@@ -4706,7 +4760,7 @@ export default function ProximaApp() {
   // Renders the selection toolbar for a given surface's candidate tasks.
   // `candidates` = the task list visible in that surface (cockpit grid, gallery tab).
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-  const renderSelectBar = (rawCandidates) => {
+  const renderSelectBar = (rawCandidates, withSave = false) => {
     // Only terminal (completed/failed) generations are deletable — in-flight tasks are
     // excluded from counts and bulk selection.
     const candidates = rawCandidates.filter(t => t.status === "completed" || t.status === "failed");
@@ -4728,6 +4782,12 @@ export default function ProximaApp() {
         <div className="sel-bar-top">
           <span className="sel-count">{selCount} selected</span>
           <div className="sel-actions">
+            {withSave && (
+              <button className="sel-save" onClick={saveSelectedTasks} disabled={selCount === 0 || bulkSaving}
+                title="Save every selected image/video to Downloads — one file each, no prompts">
+                {bulkSaving ? "Saving…" : `💾 Save${selCount > 0 ? ` (${selCount})` : ""}`}
+              </button>
+            )}
             <button className="sel-del" onClick={deleteSelectedTasks} disabled={selCount === 0 || bulkDeleting}>
               {bulkDeleting ? "Deleting…" : `🗑 Delete${selCount > 0 ? ` (${selCount})` : ""}`}
             </button>
@@ -5882,7 +5942,7 @@ export default function ProximaApp() {
 
                 {/* Bulk-select bar — completed + failed tabs (in-flight tasks aren't deletable) */}
                 {(galleryTab === "completed" ? galleryCompleted : galleryTab === "failed" ? galleryFailed : []).length > 0 &&
-                  renderSelectBar(galleryTab === "completed" ? galleryCompleted : galleryFailed)}
+                  renderSelectBar(galleryTab === "completed" ? galleryCompleted : galleryFailed, true)}
 
                 {/* View Toggle — only for completed tab (hidden while selecting; selection forces list view) */}
                 {galleryTab === "completed" && galleryCompleted.length > 0 && !selectMode && (
