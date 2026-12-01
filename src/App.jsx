@@ -1130,12 +1130,12 @@ body { background: transparent; color: var(--text-primary); font-family: ${fontB
 .model-action-btn.clear { border-color: rgba(239,68,68,0.3); color: var(--error); }
 .model-action-btn.clear:hover:not(:disabled) { background: rgba(239,68,68,0.1); }
 .model-action-btn:disabled { cursor: default; opacity: 0.4; }
-.model-grid { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; overflow-x: hidden; }
+.model-grid { display: flex; flex-direction: column; gap: 4px; max-height: 560px; overflow-y: auto; overflow-x: hidden; }
 .model-item { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 8px; transition: all 0.25s cubic-bezier(0.4,0,0.2,1); border: 1px solid transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .model-item.pinned { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.22); }
 .pin-badge { display: inline-block; margin-left: 6px; font-size: 11px; line-height: 1; }
 .model-picker-hint { font-size: 10px; color: var(--text-muted); margin: 2px 0 8px; }
-.model-search-row { position: relative; margin: 0 0 8px; }
+.model-search-row { position: relative; margin: 0 0 8px; scroll-margin-top: 8px; }
 .model-search-input { width: 100%; box-sizing: border-box; }
 .model-search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-muted); cursor: pointer; font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .model-search-clear:hover { color: var(--text-primary); border-color: var(--accent); }
@@ -1337,7 +1337,7 @@ body { background: transparent; color: var(--text-primary); font-family: ${fontB
   .model-selector-header > span { padding-top: 4px; }
   .model-actions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
   .model-action-btn { min-height: 44px; padding: 8px 12px; border-radius: 9px; font-size: 11px; }
-  .model-grid { max-height: 320px; gap: 6px; }
+  .model-grid { max-height: 640px; gap: 6px; }
 
   .model-item { grid-template-columns: minmax(0, 1fr) 44px; padding: 8px 8px 8px 14px; border-radius: 11px; gap: 4px; min-height: 60px; }
   .model-choice { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0; row-gap: 5px; width: 100%; min-height: 44px; padding: 0; align-items: center; }
@@ -5444,7 +5444,15 @@ export default function ProximaApp() {
                         placeholder={`Search ${TYPE_LABELS[genType]} models...`}
                         aria-label={`Search ${TYPE_LABELS[genType]} models`}
                         value={modelSearchByType[genType] || ""}
-                        onChange={e => setModelSearchByType(prev => ({ ...prev, [genType]: e.target.value }))} />
+                        onChange={e => setModelSearchByType(prev => ({ ...prev, [genType]: e.target.value }))}
+                        onFocus={(e) => {
+                          // Snap the search box to the very top of the frame so the model list below stays
+                          // visible above the keyboard. A short delay lets the keyboard slide start first.
+                          const el = e.currentTarget;
+                          window.setTimeout(() => {
+                            try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { el.scrollIntoView(); }
+                          }, 150);
+                        }} />
                       {(modelSearchByType[genType] || "").trim() !== "" && (
                         <button type="button" className="model-search-clear" aria-label="Clear search"
                           onClick={() => setModelSearchByType(prev => ({ ...prev, [genType]: "" }))}>✕</button>
