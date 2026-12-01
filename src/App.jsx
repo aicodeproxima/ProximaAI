@@ -5446,12 +5446,35 @@ export default function ProximaApp() {
                         value={modelSearchByType[genType] || ""}
                         onChange={e => setModelSearchByType(prev => ({ ...prev, [genType]: e.target.value }))}
                         onFocus={(e) => {
-                          // Snap the search box to the very top of the frame so the model list below stays
-                          // visible above the keyboard. A short delay lets the keyboard slide start first.
+                          // Snap the search box to the very top of the app's scroll frame (.content) so the model
+                          // list stays visible above the keyboard. Chrome's own focus-scroll only nudges the box
+                          // into view, so this re-asserts after the keyboard slide and again once it settles.
+                          // While focused, the list height is fitted to the band left above the keyboard.
                           const el = e.currentTarget;
+                          const settle = () => {
+                            const scroller = el.closest(".content");
+                            if (!scroller) return;
+                            const scrollerTop = scroller.getBoundingClientRect().top;
+                            const boxTop = el.getBoundingClientRect().top - scrollerTop;
+                            const target = scroller.scrollTop + boxTop - 8;
+                            scroller.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+                            const grid = el.closest(".card")?.querySelector(".model-grid");
+                            if (grid) {
+                              const band = (window.visualViewport?.height ?? window.innerHeight) - (scrollerTop + 8 + el.offsetHeight + 12);
+                              grid.style.maxHeight = Math.min(640, Math.max(200, Math.round(band))) + "px";
+                            }
+                          };
+                          window.setTimeout(settle, 300);
                           window.setTimeout(() => {
-                            try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { el.scrollIntoView(); }
-                          }, 150);
+                            const scroller = el.closest(".content");
+                            if (!scroller) return;
+                            const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+                            if (top > 60 || top < -20) settle();
+                          }, 850);
+                        }}
+                        onBlur={() => {
+                          const grid = document.querySelector(".model-grid");
+                          if (grid) grid.style.maxHeight = "";
                         }} />
                       {(modelSearchByType[genType] || "").trim() !== "" && (
                         <button type="button" className="model-search-clear" aria-label="Clear search"
