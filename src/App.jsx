@@ -5446,23 +5446,21 @@ export default function ProximaApp() {
                         value={modelSearchByType[genType] || ""}
                         onChange={e => setModelSearchByType(prev => ({ ...prev, [genType]: e.target.value }))}
                         onFocus={(e) => {
-                          // Snap the search box to the very top of the app's scroll frame (.content) so the model
-                          // list stays visible above the keyboard. Chrome's own focus-scroll only nudges the box
-                          // into view, so this re-asserts after the keyboard slide and again once it settles.
-                          // While focused, the list height is fitted to the band left above the keyboard.
+                          // Snap the search box to the very top of the app's scroll frame (.content) so the
+                          // model list is visible above the keyboard. Chrome's own focus-scroll only nudges the
+                          // box into view, so this re-asserts after the keyboard slide and again once it settles.
+                          // The list keeps its full height: capping it to the band above the keyboard made it
+                          // shrink on focus, and the cap outlived the keyboard when Back dismissed it (no blur).
                           const el = e.currentTarget;
                           const settle = () => {
                             const scroller = el.closest(".content");
                             if (!scroller) return;
                             const scrollerTop = scroller.getBoundingClientRect().top;
                             const boxTop = el.getBoundingClientRect().top - scrollerTop;
-                            const target = scroller.scrollTop + boxTop - 8;
-                            scroller.scrollTo({ top: Math.max(0, target) });
+                            scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + boxTop - 8) });
+                            // Clear an inline height cap an older build may have left on the grid.
                             const grid = el.closest(".card")?.querySelector(".model-grid");
-                            if (grid) {
-                              const band = (window.visualViewport?.height ?? window.innerHeight) - (scrollerTop + 8 + el.offsetHeight + 12);
-                              grid.style.maxHeight = Math.min(640, Math.max(200, Math.round(band))) + "px";
-                            }
+                            if (grid && grid.style.maxHeight) grid.style.maxHeight = "";
                           };
                           window.setTimeout(settle, 300);
                           window.setTimeout(() => {
