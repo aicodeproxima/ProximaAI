@@ -5457,7 +5457,7 @@ export default function ProximaApp() {
                             const scrollerTop = scroller.getBoundingClientRect().top;
                             const boxTop = el.getBoundingClientRect().top - scrollerTop;
                             const target = scroller.scrollTop + boxTop - 8;
-                            scroller.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+                            scroller.scrollTo({ top: Math.max(0, target) });
                             const grid = el.closest(".card")?.querySelector(".model-grid");
                             if (grid) {
                               const band = (window.visualViewport?.height ?? window.innerHeight) - (scrollerTop + 8 + el.offsetHeight + 12);
