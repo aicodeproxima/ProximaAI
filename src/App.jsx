@@ -4627,18 +4627,21 @@ export default function ProximaApp() {
   };
 
   // ── Drag-to-select (gallery grid, select mode) ──
-  // Long-press a tile to start; dragging down highlights the ENTIRE row under the finger,
-  // then the next row as the finger crosses into it (and rows toggle back off when dragging
-  // up over them). Near the bottom edge the gallery auto-scrolls at a fixed moderate pace
-  // (600 px/s); near the top edge it scrolls back up. A scroll intent (movement before the
-  // long-press fires) cancels the gesture so normal page scrolling still works.
+  // Long-press a tile to start; the finger becomes the moving boundary of a contiguous
+  // selection range (Google Photos / iOS Photos style). Sweeping DOWN checks every row on
+  // or above the finger; a pass back UP unchecks every row on or below the finger — so the
+  // row you turn around on is unselected immediately, without a second pass over it. Set
+  // semantics (add/remove), never toggles. Near the bottom edge the gallery auto-scrolls at
+  // a fixed moderate pace (600 px/s); near the top edge it scrolls back up. A scroll intent
+  // (movement before the long-press fires) cancels the gesture so normal scrolling works.
   const DRAG_LONG_PRESS_MS = 400;
   const DRAG_MOVE_TOLERANCE = 12;
+  const DRAG_DIR_HYSTERESIS = 10; // px of opposite travel before the sweep direction flips
   const DRAG_EDGE_BOTTOM = 120;   // px from the bottom of the frame that starts auto-scroll
   const DRAG_EDGE_TOP = 100;      // px from the top (drag back up)
   const DRAG_SCROLL_PX_MS = 0.6;  // fixed auto-scroll pace: 600 px/s regardless of frame rate
   const galleryGridRef = useRef(null);
-  const dragSelRef = useRef({ phase: "idle", timer: 0, raf: 0, move: null, end: null, lastX: 0, lastY: 0, startX: 0, startY: 0, scroller: null, suppressUntil: 0, lastTickAt: 0, rowTasks: null, lastRow: null, lastRowIds: [] });
+  const dragSelRef = useRef({ phase: "idle", timer: 0, raf: 0, move: null, end: null, lastX: 0, lastY: 0, startX: 0, startY: 0, scroller: null, suppressUntil: 0, lastTickAt: 0, rowTasks: null, dir: "down", dirY: 0, appliedRow: null });
 
   const clearDragSelect = () => {
     const g = dragSelRef.current;
@@ -4647,11 +4650,40 @@ export default function ProximaApp() {
     if (g.move) { galleryGridRef.current?.removeEventListener("touchmove", g.move); g.move = null; }
     if (g.end) { window.removeEventListener("touchend", g.end); window.removeEventListener("touchcancel", g.end); g.end = null; }
     g.phase = "idle";
-    g.lastRow = null;
-    g.lastRowIds = [];
+    g.appliedRow = null;
   };
 
-  const dragRowIds = (g, row) => [...(g.rowTasks?.get(String(row)) || [])];
+  // Generation ids of rows [from..to] in order (a generation spanning several rows appears once per row).
+  const dragRowsIds = (g, from, to) => {
+    const ids = [];
+    for (let r = from; r <= to; r++) {
+      for (const id of (g.rowTasks?.get(String(r)) || [])) ids.push(id);
+    }
+    return ids;
+  };
+
+  // Applies the directional rule when the boundary moves to `row`: a downward sweep CHECKS
+  // every row at or above the finger (adds the rows between the old and new boundary); an
+  // upward pass UNCHECKS every row at or below the finger (removes rows between the
+  // boundaries, including the row the finger is on now). Adds/removes are idempotent.
+  const dragApplySweep = (g, row) => {
+    const r = Number(row);
+    if (g.appliedRow == null) { g.appliedRow = r; return; }
+    const lo = Math.min(r, g.appliedRow), hi = Math.max(r, g.appliedRow);
+    const ids = dragRowsIds(g, lo, hi);
+    if (!ids.length) return;
+    if (g.dir === "down") {
+      setSelectedIds(prev => { const n = new Set(prev); for (const id of ids) n.add(id); return n; });
+    } else {
+      setSelectedIds(prev => { const n = new Set(prev); for (const id of ids) n.delete(id); return n; });
+    }
+    g.appliedRow = r;
+  };
+
+  const dragRowUnder = (g) => {
+    const el = document.elementFromPoint(g.lastX, g.lastY);
+    return el?.closest?.("[data-sel-row]")?.getAttribute("data-sel-row") ?? null;
+  };
 
   const dragSelectTick = () => {
     const g = dragSelRef.current;
@@ -4665,16 +4697,8 @@ export default function ProximaApp() {
       if (g.lastY > vh - DRAG_EDGE_BOTTOM) sc.scrollTop += DRAG_SCROLL_PX_MS * dt;
       else if (g.lastY < DRAG_EDGE_TOP) sc.scrollTop -= DRAG_SCROLL_PX_MS * dt;
     }
-    const el = document.elementFromPoint(g.lastX, g.lastY);
-    const row = el?.closest?.("[data-sel-row]")?.getAttribute("data-sel-row") ?? null;
-    if (row != null && row !== g.lastRow) {
-      // Entered a new row: toggle every generation in it, skipping ones the previous row
-      // already toggled (so a multi-image generation that spans rows flips only once).
-      const ids = dragRowIds(g, row).filter(id => !g.lastRowIds.includes(id));
-      for (const id of ids) toggleSelect(id);
-      g.lastRow = row;
-      g.lastRowIds = ids;
-    }
+    const row = dragRowUnder(g);
+    if (row != null && Number(row) !== g.appliedRow) dragApplySweep(g, row);
     g.raf = requestAnimationFrame(dragSelectTick);
   };
 
@@ -4706,6 +4730,19 @@ export default function ProximaApp() {
       }
       ev.preventDefault(); // active: the gesture owns the finger; the page must not scroll
       g.lastX = pt.clientX; g.lastY = pt.clientY;
+      // Sweep direction, with hysteresis so a few px of jitter can't flip it. On a flip the
+      // boundary applies AT the current row immediately: turning back up unchecks the row the
+      // finger is on (the turn-around row) even before the finger crosses into the row above.
+      const dy = pt.clientY - g.dirY;
+      if (g.dir === "down" && dy < -DRAG_DIR_HYSTERESIS) {
+        g.dir = "up"; g.dirY = pt.clientY;
+        const row = dragRowUnder(g);
+        if (row != null) dragApplySweep(g, row);
+      } else if (g.dir === "up" && dy > DRAG_DIR_HYSTERESIS) {
+        g.dir = "down"; g.dirY = pt.clientY;
+        const row = dragRowUnder(g);
+        if (row != null) dragApplySweep(g, row);
+      }
     };
     const end = () => {
       // A drag can outlive the commit-time suppression window: the click Chrome fires
@@ -4721,9 +4758,12 @@ export default function ProximaApp() {
       if (g.phase !== "pending") return;
       g.phase = "active";
       g.suppressUntil = Date.now() + 700;
-      g.lastRow = String(startRow);
-      g.lastRowIds = dragRowIds(g, startRow);
-      for (const id of g.lastRowIds) toggleSelect(id); // the whole start row highlights
+      g.dir = "down";
+      g.dirY = g.lastY;
+      // Commit = a downward sweep at the start row: check every row on or above the finger.
+      const ids = dragRowsIds(g, 0, Number(startRow));
+      if (ids.length) setSelectedIds(prev => { const n = new Set(prev); for (const id of ids) n.add(id); return n; });
+      g.appliedRow = Number(startRow);
       g.lastTickAt = performance.now();
       try { navigator.vibrate?.(12); } catch { /* silent */ }
       g.raf = requestAnimationFrame(dragSelectTick);
