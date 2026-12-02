@@ -4730,15 +4730,21 @@ export default function ProximaApp() {
       }
       ev.preventDefault(); // active: the gesture owns the finger; the page must not scroll
       g.lastX = pt.clientX; g.lastY = pt.clientY;
-      // Sweep direction, with hysteresis so a few px of jitter can't flip it. On a flip the
-      // boundary applies AT the current row immediately: turning back up unchecks the row the
-      // finger is on (the turn-around row) even before the finger crosses into the row above.
-      const dy = pt.clientY - g.dirY;
-      if (g.dir === "down" && dy < -DRAG_DIR_HYSTERESIS) {
-        g.dir = "up"; g.dirY = pt.clientY;
-        const row = dragRowUnder(g);
-        if (row != null) dragApplySweep(g, row);
-      } else if (g.dir === "up" && dy > DRAG_DIR_HYSTERESIS) {
+      // Sweep direction with hysteresis: dirY tracks the peak of the down-run (or trough of
+      // the up-run), so a reversal must travel more than DRAG_DIR_HYSTERESIS past that
+      // extreme to flip. On a flip the boundary applies AT the current row immediately:
+      // turning back up unchecks the row the finger is on (the turn-around row) even before
+      // the finger crosses into the row above.
+      if (g.dir === "down") {
+        if (pt.clientY > g.dirY) g.dirY = pt.clientY;
+        else if (g.dirY - pt.clientY > DRAG_DIR_HYSTERESIS) {
+          g.dir = "up"; g.dirY = pt.clientY;
+          const row = dragRowUnder(g);
+          if (row != null) dragApplySweep(g, row);
+        }
+      } else if (pt.clientY < g.dirY) {
+        g.dirY = pt.clientY;
+      } else if (pt.clientY - g.dirY > DRAG_DIR_HYSTERESIS) {
         g.dir = "down"; g.dirY = pt.clientY;
         const row = dragRowUnder(g);
         if (row != null) dragApplySweep(g, row);
