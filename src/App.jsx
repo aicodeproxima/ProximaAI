@@ -4626,6 +4626,88 @@ export default function ProximaApp() {
     setTimeout(() => setAccountToast(""), 6000);
   };
 
+  // ── Drag-to-select (gallery grid, select mode) ──
+  // Long-press a tile to start; dragging paints selection — every tile the finger crosses
+  // toggles, so dragging down selects rows and dragging back up over them unselects them.
+  // Near the bottom edge the gallery auto-scrolls at a fixed moderate pace (600 px/s); near
+  // the top edge it scrolls back up. A scroll intent (movement before the long-press fires)
+  // cancels the gesture so normal page scrolling still works.
+  const DRAG_LONG_PRESS_MS = 400;
+  const DRAG_MOVE_TOLERANCE = 12;
+  const DRAG_EDGE_BOTTOM = 120;   // px from the bottom of the frame that starts auto-scroll
+  const DRAG_EDGE_TOP = 100;      // px from the top (drag back up)
+  const DRAG_SCROLL_PX_MS = 0.6;  // fixed auto-scroll pace: 600 px/s regardless of frame rate
+  const galleryGridRef = useRef(null);
+  const dragSelRef = useRef({ phase: "idle", timer: 0, raf: 0, move: null, end: null, lastX: 0, lastY: 0, lastKey: null, startX: 0, startY: 0, scroller: null, suppressUntil: 0, lastTickAt: 0 });
+
+  const clearDragSelect = () => {
+    const g = dragSelRef.current;
+    if (g.timer) { clearTimeout(g.timer); g.timer = 0; }
+    if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; }
+    if (g.move) { galleryGridRef.current?.removeEventListener("touchmove", g.move); g.move = null; }
+    if (g.end) { window.removeEventListener("touchend", g.end); window.removeEventListener("touchcancel", g.end); g.end = null; }
+    g.phase = "idle";
+    g.lastKey = null;
+  };
+
+  const dragSelectTick = () => {
+    const g = dragSelRef.current;
+    if (g.phase !== "active") { g.raf = 0; return; }
+    const now = performance.now();
+    const dt = Math.min(now - (g.lastTickAt || now), 64);
+    g.lastTickAt = now;
+    const sc = g.scroller;
+    const vh = window.innerHeight;
+    if (sc) {
+      if (g.lastY > vh - DRAG_EDGE_BOTTOM) sc.scrollTop += DRAG_SCROLL_PX_MS * dt;
+      else if (g.lastY < DRAG_EDGE_TOP) sc.scrollTop -= DRAG_SCROLL_PX_MS * dt;
+    }
+    const el = document.elementFromPoint(g.lastX, g.lastY);
+    const key = el?.closest?.("[data-sel-id]")?.getAttribute("data-sel-id") ?? null;
+    if (key && key !== g.lastKey) { g.lastKey = key; toggleSelect(key); }
+    g.raf = requestAnimationFrame(dragSelectTick);
+  };
+
+  const startDragSelect = (e, taskId) => {
+    const g = dragSelRef.current;
+    if (g.phase !== "idle" || (e.touches?.length ?? 0) !== 1) return;
+    const grid = galleryGridRef.current;
+    if (!grid) return;
+    const t = e.touches[0];
+    g.phase = "pending";
+    g.startX = t.clientX; g.startY = t.clientY;
+    g.lastX = t.clientX; g.lastY = t.clientY;
+    g.lastKey = null;
+    g.scroller = grid.closest(".content") || document.scrollingElement;
+    const move = (ev) => {
+      if (g.phase === "idle") return;
+      if ((ev.touches?.length ?? 0) !== 1) { clearDragSelect(); return; }
+      const pt = ev.touches[0];
+      if (g.phase === "pending") {
+        // Moved before the hold committed: this is a scroll, not a drag-select.
+        if (Math.hypot(pt.clientX - g.startX, pt.clientY - g.startY) > DRAG_MOVE_TOLERANCE) { clearDragSelect(); return; }
+        return;
+      }
+      ev.preventDefault(); // active: the gesture owns the finger; the page must not scroll
+      g.lastX = pt.clientX; g.lastY = pt.clientY;
+    };
+    const end = () => clearDragSelect();
+    g.move = move; g.end = end;
+    grid.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end);
+    window.addEventListener("touchcancel", end);
+    g.timer = setTimeout(() => {
+      if (g.phase !== "pending") return;
+      g.phase = "active";
+      g.suppressUntil = Date.now() + 700; // the tap's click after release must not double-toggle
+      g.lastKey = taskId;
+      g.lastTickAt = performance.now();
+      toggleSelect(taskId);
+      try { navigator.vibrate?.(12); } catch { /* silent */ }
+      g.raf = requestAnimationFrame(dragSelectTick);
+    }, DRAG_LONG_PRESS_MS);
+  };
+
   // Delete every task whose id is currently selected. Mirrors the existing
   // "Clear Outputs" safety pattern (snapshot first) but scoped to a chosen set,
   // and uses the preemptive failed-sync queue so a dropped cloud delete self-heals.
@@ -5961,15 +6043,17 @@ export default function ProximaApp() {
                   galleryCompleted.length === 0 ? (
                     <div className="empty-state"><div className="emoji">🖼️</div><div className="msg">Completed outputs will appear here.</div></div>
                   ) : (galleryView === "masonry") ? (
-                    /* 3-column thumbnail grid — tap to lightbox (select mode: tap to select), long-press for info */
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
+                    /* 3-column thumbnail grid — tap to lightbox (select mode: tap to select, long-press + drag to range-select with edge auto-scroll), long-press for info */
+                    <div ref={galleryGridRef} style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
                       {galleryCompleted.flatMap(task =>
                         (task.outputs || []).map((url, i) => {
                           const gType = task.genType || "";
                           const isVideo = url.includes(".mp4") || url.includes("video") || gType === "t2v" || gType === "i2v" || gType === "v2v" || gType === "avatar";
                           return (
-                            <div key={`${task.id}-${i}`} style={{ position: "relative", aspectRatio: "1", overflow: "hidden", borderRadius: 6, cursor: "pointer", background: "#111", ...(selectMode && selectedIds.has(task.id) ? { boxShadow: "0 0 0 2px var(--accent), 0 0 18px rgba(99,102,241,0.25)" } : {}) }}
-                              onClick={selectMode ? () => toggleSelect(task.id) : () => setLightbox(url)}
+                            <div key={`${task.id}-${i}`} data-sel-id={task.id}
+                              style={{ position: "relative", aspectRatio: "1", overflow: "hidden", borderRadius: 6, cursor: "pointer", background: "#111", ...(selectMode && selectedIds.has(task.id) ? { boxShadow: "0 0 0 2px var(--accent), 0 0 18px rgba(99,102,241,0.25)" } : {}), ...(selectMode ? { WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" } : {}) }}
+                              onClick={selectMode ? () => { if (Date.now() < dragSelRef.current.suppressUntil) return; toggleSelect(task.id); } : () => setLightbox(url)}
+                              onTouchStart={selectMode ? (e) => startDragSelect(e, task.id) : undefined}
                               onContextMenu={selectMode ? e => e.preventDefault() : e => { e.preventDefault(); setLightbox({ url, task }); }}>
                               {selectMode && <div aria-hidden="true" className={`select-check${selectedIds.has(task.id) ? " on" : ""}`}>{selectedIds.has(task.id) ? "✓" : ""}</div>}
                               {isVideo
