@@ -5944,8 +5944,8 @@ export default function ProximaApp() {
                 {(galleryTab === "completed" ? galleryCompleted : galleryTab === "failed" ? galleryFailed : []).length > 0 &&
                   renderSelectBar(galleryTab === "completed" ? galleryCompleted : galleryFailed, true)}
 
-                {/* View Toggle — only for completed tab (hidden while selecting; selection forces list view) */}
-                {galleryTab === "completed" && galleryCompleted.length > 0 && !selectMode && (
+                {/* View Toggle — completed tab; stays available while selecting (grid and list both work in select mode) */}
+                {galleryTab === "completed" && galleryCompleted.length > 0 && (
                   <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10, gap: 4 }}>
                     <button onClick={() => setGalleryView("masonry")}
                       style={{ padding: "6px 10px", border: "1px solid var(--glass-border)", borderRadius: 6, cursor: "pointer", fontSize: 14, background: galleryView === "masonry" ? "rgba(99,102,241,0.15)" : "transparent", color: galleryView === "masonry" ? "var(--accent)" : "var(--text-muted)" }}
@@ -5960,17 +5960,18 @@ export default function ProximaApp() {
                 {galleryTab === "completed" && (
                   galleryCompleted.length === 0 ? (
                     <div className="empty-state"><div className="emoji">🖼️</div><div className="msg">Completed outputs will appear here.</div></div>
-                  ) : (!selectMode && galleryView === "masonry") ? (
-                    /* 3-column thumbnail grid — tap to lightbox, long-press for info */
+                  ) : (galleryView === "masonry") ? (
+                    /* 3-column thumbnail grid — tap to lightbox (select mode: tap to select), long-press for info */
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
                       {galleryCompleted.flatMap(task =>
                         (task.outputs || []).map((url, i) => {
                           const gType = task.genType || "";
                           const isVideo = url.includes(".mp4") || url.includes("video") || gType === "t2v" || gType === "i2v" || gType === "v2v" || gType === "avatar";
                           return (
-                            <div key={`${task.id}-${i}`} style={{ position: "relative", aspectRatio: "1", overflow: "hidden", borderRadius: 6, cursor: "pointer", background: "#111" }}
-                              onClick={() => setLightbox(url)}
-                              onContextMenu={e => { e.preventDefault(); setLightbox({ url, task }); }}>
+                            <div key={`${task.id}-${i}`} style={{ position: "relative", aspectRatio: "1", overflow: "hidden", borderRadius: 6, cursor: "pointer", background: "#111", ...(selectMode && selectedIds.has(task.id) ? { boxShadow: "0 0 0 2px var(--accent), 0 0 18px rgba(99,102,241,0.25)" } : {}) }}
+                              onClick={selectMode ? () => toggleSelect(task.id) : () => setLightbox(url)}
+                              onContextMenu={selectMode ? e => e.preventDefault() : e => { e.preventDefault(); setLightbox({ url, task }); }}>
+                              {selectMode && <div aria-hidden="true" className={`select-check${selectedIds.has(task.id) ? " on" : ""}`}>{selectedIds.has(task.id) ? "✓" : ""}</div>}
                               {isVideo
                                 ? <video src={url} muted playsInline preload="none" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                                 : <img src={url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
