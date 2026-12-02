@@ -4691,7 +4691,12 @@ export default function ProximaApp() {
       ev.preventDefault(); // active: the gesture owns the finger; the page must not scroll
       g.lastX = pt.clientX; g.lastY = pt.clientY;
     };
-    const end = () => clearDragSelect();
+    const end = () => {
+      // A drag can outlive the commit-time suppression window: the click Chrome fires
+      // after touchend must not re-toggle the last tile the finger was on.
+      if (g.phase === "active") g.suppressUntil = Date.now() + 700;
+      clearDragSelect();
+    };
     g.move = move; g.end = end;
     grid.addEventListener("touchmove", move, { passive: false });
     window.addEventListener("touchend", end);
