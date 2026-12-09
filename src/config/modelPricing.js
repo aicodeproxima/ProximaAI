@@ -145,9 +145,21 @@ export const PRICING_FORMULAS = [
   "{\"total_price\": (resolution = \"480p\" ? 80000 : resolution = \"720p\" ? 140000 : 250000) * $min([duration, 15]) + 10000}",
   "{\"total_price\": (resolution = \"480p\" ? 80000 : 140000) * $min([duration, 15]) + 10000 * $max([1, $count(reference_images)])}",
   "{\"total_price\": (resolution = \"480p\" ? 80000 : resolution = \"720p\" ? 140000 : 250000) * $min([duration, 15])}",
+  "{\"total_price\": base_price * duration * (resolution = \"1080p\" ? 2 : resolution = \"480p\" ? 0.5 : 1)}",
+  "{\"total_price\": base_price * 2 * $max([1, $ceil(get_duration(video))]) * (resolution = \"1080p\" ? 2 : resolution = \"480p\" ? 0.5 : 1)}",
+  "{\"total_price\": base_price * $max([1, $ceil(get_duration(audio))]) * (resolution = \"720p\" ? 1 : 0.5)}",
+  "{\"total_price\": base_price * 1.6 * $max([1, $ceil(get_duration(video))]) * (resolution = \"1080p\" ? 2 : resolution = \"480p\" ? 0.5 : 1)}",
+  "{\"total_price\": base_price * (duration + (direction = \"both\" ? 1.6 : 0.6) * $max([0, $ceil(get_duration(video))])) * (resolution = \"1080p\" ? 2 : resolution = \"480p\" ? 0.5 : 1)}",
 ];
 
 export const MODEL_PRICING = {
+  "alibaba/happywan/text-to-video": {"base":100000,"discount":95,"formula":142,"defaults":{"duration":5,"resolution":"720p"}},
+  "alibaba/happywan/motion-control": {"base":100000,"discount":100,"formula":143,"defaults":{"resolution":"720p"}},
+  "alibaba/happywan/talking-avatar": {"base":100000,"discount":100,"formula":144,"defaults":{"resolution":"720p"}},
+  "alibaba/happywan-prime/motion-control": {"base":140000,"discount":100,"formula":145,"defaults":{"resolution":"720p"}},
+  "alibaba/happywan-prime/talking-avatar": {"base":140000,"discount":100,"formula":144,"defaults":{"resolution":"720p"}},
+  "alibaba/happywan-prime/video-edit": {"base":140000,"discount":95,"formula":145,"defaults":{"resolution":"720p"}},
+  "alibaba/happywan-prime/video-extend": {"base":140000,"discount":95,"formula":146,"defaults":{"duration":5,"resolution":"720p","direction":"forward"}},
   "alibaba/happyhorse-1.0/video-edit": {"base":1400000,"discount":100,"formula":0,"defaults":{"resolution":"720p"}},
   "alibaba/happyhorse-1.1/reference-to-video": {"base":700000,"discount":100,"formula":1,"defaults":{"duration":5,"resolution":"720p"}},
   "alibaba/happyhorse-1.1/video-extend": {"base":700000,"discount":100,"formula":1,"defaults":{"duration":5,"resolution":"720p"}},

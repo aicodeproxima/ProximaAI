@@ -948,7 +948,7 @@ export const MODELS = {
     { id: "sand-ai/magi-2/text-to-video", name: "Magi-2", provider: "Sand AI", price: 0.4, hot: true, flagship: true, params: {"resolution":null,"aspectRatio":{"paramName":"aspect_ratio","options":[{"label":"16:9","value":"16:9"},{"label":"9:16","value":"9:16"},{"label":"1:1","value":"1:1"},{"label":"4:3","value":"4:3"},{"label":"3:4","value":"3:4"},{"label":"21:9","value":"21:9"}],"default":"16:9"},"duration":{"options":[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],"default":5},"optional":{"generateAudio":{"paramName":"generate_audio","type":"boolean","default":true}}} },
 
     // Alibaba HappyWan (params + price verified vs live schema)
-    { id: "alibaba/happywan/text-to-video", name: "HappyWan", provider: "Alibaba", price: 0.095,
+    { id: "alibaba/happywan/text-to-video", name: "HappyWan", provider: "Alibaba", price: 0.475,
       params: { resolution: RES_VIDEO_480_720_1080, aspectRatio: AR_HAPPYWAN, duration: { options: DUR_2_45, default: 5 }, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
 
@@ -1376,10 +1376,10 @@ export const MODELS = {
     { id: "wavespeed-ai/wan-2.1/v2v-480p-ultra-fast", name: "WAN 2.1 V2V 480p Ultra Fast", provider: "WaveSpeed", price: 0.125, params: {"resolution":null,"duration":{"options":[5,10],"default":5},"seed":true,"negativePrompt":true,"videoParam":"video","optional":{"strength":{"paramName":"strength","type":"number","default":0.9,"min":0.1,"max":1},"guidanceScale":{"paramName":"guidance_scale","type":"number","default":5,"min":0,"max":20},"numInferenceSteps":{"paramName":"num_inference_steps","type":"number","default":30,"min":1,"max":40},"flowShift":{"paramName":"flow_shift","type":"number","default":3,"min":1,"max":10}}} },
 
     // Alibaba HappyWan Prime video editing + extension
-    { id: "alibaba/happywan-prime/video-edit", name: "HappyWan Prime Video Edit", provider: "Alibaba", price: 0.133,
+    { id: "alibaba/happywan-prime/video-edit", name: "HappyWan Prime Video Edit", provider: "Alibaba", price: 1.064,
       params: { resolution: RES_VIDEO_480_720_1080, videoParam: "video", negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "alibaba/happywan-prime/video-extend", name: "HappyWan Prime Video Extend", provider: "Alibaba", price: 0.133,
+    { id: "alibaba/happywan-prime/video-extend", name: "HappyWan Prime Video Extend", provider: "Alibaba", price: 0.665,
       params: { resolution: RES_VIDEO_480_720_1080, duration: { options: DUR_2_45, default: 5 }, videoParam: "video", negativePrompt: false, seed: false,
         optional: { direction: { paramName: "direction", type: "enum", values: ["forward", "backward", "both"], default: "forward" },
                     generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
@@ -1425,16 +1425,16 @@ export const MODELS = {
     { id: "wavespeed-ai/wan-2.2/speech-to-video", name: "WAN 2.2 Speech to Video", provider: "WaveSpeed", price: 0.09, params: {"resolution":{"paramName":"resolution","options":[{"label":"480p","value":"480p"},{"label":"720p","value":"720p"}],"default":"480p"},"seed":true,"imageParam":"image","requiresAudio":true,"audioParam":"audio"} },
 
     // Alibaba HappyWan motion control + talking avatar
-    { id: "alibaba/happywan/motion-control", name: "HappyWan Motion Control", provider: "Alibaba", price: 0.1, requiresVideo: true,
+    { id: "alibaba/happywan/motion-control", name: "HappyWan Motion Control", provider: "Alibaba", price: 1.0, requiresVideo: true,
       params: { resolution: RES_VIDEO_480_720_1080, imageParam: "reference_images", maxImages: 50, sourceOptional: true, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "alibaba/happywan/talking-avatar", name: "HappyWan Talking Avatar", provider: "Alibaba", price: 0.1, requiresAudio: true,
+    { id: "alibaba/happywan/talking-avatar", name: "HappyWan Talking Avatar", provider: "Alibaba", price: 0.5, requiresAudio: true,
       params: { resolution: { paramName: "resolution", options: [{ label: "480p", value: "480p" }, { label: "720p", value: "720p" }], default: "720p" },
         imageParam: "image", negativePrompt: false, seed: false } },
-    { id: "alibaba/happywan-prime/motion-control", name: "HappyWan Prime Motion Control", provider: "Alibaba", price: 0.14, requiresVideo: true,
+    { id: "alibaba/happywan-prime/motion-control", name: "HappyWan Prime Motion Control", provider: "Alibaba", price: 1.12, requiresVideo: true,
       params: { resolution: RES_VIDEO_480_720_1080, imageParam: "reference_images", maxImages: 50, sourceOptional: true, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "alibaba/happywan-prime/talking-avatar", name: "HappyWan Prime Talking Avatar", provider: "Alibaba", price: 0.14, requiresAudio: true,
+    { id: "alibaba/happywan-prime/talking-avatar", name: "HappyWan Prime Talking Avatar", provider: "Alibaba", price: 0.7, requiresAudio: true,
       params: { resolution: { paramName: "resolution", options: [{ label: "480p", value: "480p" }, { label: "720p", value: "720p" }], default: "720p" },
         imageParam: "image", negativePrompt: false, seed: false } },
 
