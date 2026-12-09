@@ -348,9 +348,21 @@ export function buildPayload(model, userSettings, genType) {
 
   // Source image/video/audio for avatar models.
   if (genType === "avatar" && userSettings.sourceImageUrl && !p.noSourceImage) {
-    payload[p.imageParam || "image"] = userSettings.sourceImageUrl.trim();
-    const auxiliaryImage = userSettings.sourceImageUrls?.find(url => url?.trim())?.trim();
-    if (p.auxImageParam && auxiliaryImage) payload[p.auxImageParam] = auxiliaryImage;
+    const imageParam = p.imageParam || "image";
+    // Array-style image fields (reference_images, images, ...) take every reference photo;
+    // singular fields (image, avatar) take only the primary one — mirrors the i2v branch.
+    if (imageParam !== "image" && imageParam !== "avatar") {
+      const refs = [userSettings.sourceImageUrl.trim()];
+      (userSettings.sourceImageUrls || []).forEach(u => {
+        if (u?.trim() && !refs.includes(u.trim())) refs.push(u.trim());
+      });
+      const limit = Math.max(1, Number.parseInt(p.maxImages, 10) || refs.length);
+      payload[imageParam] = refs.slice(0, limit);
+    } else {
+      payload[imageParam] = userSettings.sourceImageUrl.trim();
+      const auxiliaryImage = userSettings.sourceImageUrls?.find(url => url?.trim())?.trim();
+      if (p.auxImageParam && auxiliaryImage) payload[p.auxImageParam] = auxiliaryImage;
+    }
   }
   if (genType === "avatar" && (model.requiresAudio || p.audioParam) && userSettings.sourceAudioUrl) {
     payload[p.audioParam || "audio"] = userSettings.sourceAudioUrl.trim();
