@@ -499,8 +499,9 @@ export const MODELS = {
         optional: { enablePromptExpansion: { paramName: "enable_prompt_expansion", type: "boolean", default: false } } } },
     { id: "wavespeed-ai/qwen-image/text-to-image", name: "Qwen Image", provider: "Alibaba", price: 0.02,
       params: { resolution: RES_QWEN_PRO, negativePrompt: false, seed: true } },
-    { id: "wavespeed-ai/phota/text-to-image", name: "Phota", provider: "WaveSpeed", price: 0.09,
-      params: { resolution: RES_PHOTA, aspectRatio: AR_PHOTA, negativePrompt: false, seed: false, maxBatchImages: 4 } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: wavespeed-ai/phota/text-to-image)
+{ id: "wavespeed-ai/phota/text-to-image", name: "Phota", provider: "WaveSpeed", price: 0.09,
+      params: { resolution: RES_PHOTA, aspectRatio: AR_PHOTA, negativePrompt: false, seed: false, maxBatchImages: 4 } }, */
 
     // Luma
     { id: "luma/photon", name: "Luma Photon", provider: "Luma", price: 0.015,
@@ -545,8 +546,9 @@ export const MODELS = {
       params: { resolution: RES_NANO, aspectRatio: AR_NANO_PRO, negativePrompt: false, seed: false } },
 
     // ─── 2026-10-20 additions (WaveSpeed refresh, params + prices verified against public schemas) ───
-    { id: "microsoft/mai-image-2.5/text-to-image", name: "MAI Image 2.5", provider: "Microsoft", price: 0.0502,
-      params: { resolution: null, aspectRatio: { paramName: "size", options: [{ label: "21:9", value: "21:9" }, { label: "16:9", value: "16:9" }, { label: "3:2", value: "3:2" }, { label: "4:3", value: "4:3" }, { label: "5:4", value: "5:4" }, { label: "1:1", value: "1:1" }, { label: "4:5", value: "4:5" }, { label: "3:4", value: "3:4" }, { label: "2:3", value: "2:3" }, { label: "9:16", value: "9:16" }], default: "1:1" }, negativePrompt: false, seed: false } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: microsoft/mai-image-2.5/text-to-image)
+{ id: "microsoft/mai-image-2.5/text-to-image", name: "MAI Image 2.5", provider: "Microsoft", price: 0.0502,
+      params: { resolution: null, aspectRatio: { paramName: "size", options: [{ label: "21:9", value: "21:9" }, { label: "16:9", value: "16:9" }, { label: "3:2", value: "3:2" }, { label: "4:3", value: "4:3" }, { label: "5:4", value: "5:4" }, { label: "1:1", value: "1:1" }, { label: "4:5", value: "4:5" }, { label: "3:4", value: "3:4" }, { label: "2:3", value: "2:3" }, { label: "9:16", value: "9:16" }], default: "1:1" }, negativePrompt: false, seed: false } }, */
     { id: "pruna-ai/p-image/text-to-image", name: "P-Image", provider: "Pruna", price: 0.005,
       params: { resolution: null, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "1:1", value: "1:1" }, { label: "16:9", value: "16:9" }, { label: "9:16", value: "9:16" }, { label: "4:3", value: "4:3" }, { label: "3:4", value: "3:4" }, { label: "3:2", value: "3:2" }, { label: "2:3", value: "2:3" }, { label: "Custom", value: "custom" }], default: "1:1" }, seed: true, optional: { width: { paramName: "width", type: "number", default: 512, min: 256, max: 1440 }, height: { paramName: "height", type: "number", default: 512, min: 256, max: 1440 } } } },
     { id: "recraft-ai/recraft-v4.1-flash/text-to-image", name: "Recraft 4.1 Flash", provider: "Recraft", price: 0.008,
@@ -638,8 +640,9 @@ export const MODELS = {
         optional: { enablePromptExpansion: { paramName: "enable_prompt_expansion", type: "boolean", default: false } } } },
     { id: "wavespeed-ai/qwen-image/edit", name: "Qwen Image Edit", provider: "Alibaba", price: 0.02,
       params: { resolution: null, negativePrompt: false, seed: true, imageParam: "image" } },
-    { id: "wavespeed-ai/phota/edit", name: "Phota Edit", provider: "WaveSpeed", price: 0.09,
-      params: { resolution: RES_PHOTA, aspectRatio: AR_PHOTA, negativePrompt: false, seed: false, maxImages: 3, maxBatchImages: 4 } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: wavespeed-ai/phota/edit)
+{ id: "wavespeed-ai/phota/edit", name: "Phota Edit", provider: "WaveSpeed", price: 0.09,
+      params: { resolution: RES_PHOTA, aspectRatio: AR_PHOTA, negativePrompt: false, seed: false, maxImages: 3, maxBatchImages: 4 } }, */
     { id: "wavespeed-ai/firered-image-v1.1/edit", name: "FireRed Edit", provider: "WaveSpeed", price: 0.15,
       params: { resolution: RES_WAN_T2I, negativePrompt: false, seed: false, outputFormat: false } },
     { id: "wavespeed-ai/step1x-edit", name: "Step1X Edit", provider: "WaveSpeed", price: 0.03,
@@ -732,8 +735,9 @@ export const MODELS = {
       params: { resolution: RES_NANO, aspectRatio: AR_NANO_PRO, negativePrompt: false, seed: false, maxImages: 8 } },
 
     // ─── 2026-10-20 additions (WaveSpeed refresh, params + prices verified against public schemas) ───
-    { id: "microsoft/mai-image-2.5/edit", name: "MAI Image 2.5 Edit", provider: "Microsoft", price: 0.0584,
-      params: { resolution: null, aspectRatio: { paramName: "size", options: [{ label: "Auto", value: "auto" }, { label: "1:1", value: "1:1" }, { label: "4:3", value: "4:3" }, { label: "3:4", value: "3:4" }, { label: "16:9", value: "16:9" }, { label: "9:16", value: "9:16" }, { label: "3:2", value: "3:2" }, { label: "2:3", value: "2:3" }], default: "auto" }, negativePrompt: false, seed: false, imageParam: "image", maxImages: 1 } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: microsoft/mai-image-2.5/edit)
+{ id: "microsoft/mai-image-2.5/edit", name: "MAI Image 2.5 Edit", provider: "Microsoft", price: 0.0584,
+      params: { resolution: null, aspectRatio: { paramName: "size", options: [{ label: "Auto", value: "auto" }, { label: "1:1", value: "1:1" }, { label: "4:3", value: "4:3" }, { label: "3:4", value: "3:4" }, { label: "16:9", value: "16:9" }, { label: "9:16", value: "9:16" }, { label: "3:2", value: "3:2" }, { label: "2:3", value: "2:3" }], default: "auto" }, negativePrompt: false, seed: false, imageParam: "image", maxImages: 1 } }, */
     { id: "pruna-ai/p-image/edit", name: "P-Image Edit", provider: "Pruna", price: 0.01,
       params: { resolution: null, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "1:1", value: "1:1" }, { label: "16:9", value: "16:9" }, { label: "9:16", value: "9:16" }, { label: "4:3", value: "4:3" }, { label: "3:4", value: "3:4" }, { label: "3:2", value: "3:2" }, { label: "2:3", value: "2:3" }], default: "1:1" }, seed: true, maxImages: 5 } },
     { id: "x-ai/grok-imagine-image-v2.0/edit", name: "Grok Imagine Image 2.0 Edit", provider: "xAI", price: 0.09,
@@ -772,8 +776,9 @@ export const MODELS = {
     // Image-to-3D models — input: source image, output: 3D mesh URL (.glb)
     { id: "wavespeed-ai/hunyuan3d-v3/image-to-3d", name: "Hunyuan3D V3", provider: "Tencent", price: 0.63,
       params: { resolution: null, negativePrompt: false, seed: false, outputFormat: false, imageParam: "image", noPrompt: true } },
-    { id: "hyper3d/rodin-v2/image-to-3d", name: "Hyper3D Rodin v2", provider: "Hyper3D", price: 0.48,
-      params: { resolution: null, negativePrompt: false, seed: false, outputFormat: false, imageParam: "images", maxImages: 4 } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: hyper3d/rodin-v2/image-to-3d)
+{ id: "hyper3d/rodin-v2/image-to-3d", name: "Hyper3D Rodin v2", provider: "Hyper3D", price: 0.48,
+      params: { resolution: null, negativePrompt: false, seed: false, outputFormat: false, imageParam: "images", maxImages: 4 } }, */
     { id: "tripo3d/h3.1/image-to-3d", name: "Tripo3D H3.1", provider: "Tripo3D", price: 0.36,
       params: { resolution: null, negativePrompt: false, seed: true, seedParam: "model_seed", outputFormat: false, imageParam: "image", noPrompt: true } },
 
@@ -801,9 +806,10 @@ export const MODELS = {
     { id: "black-forest-labs/flux-3/text-to-video", name: "FLUX 3", provider: "BFL", price: 0.85, flagship: true,
       params: { resolution: RES_VIDEO_FLUX3, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "black-forest-labs/flux-3/text-to-video-draft", name: "FLUX 3 Draft", provider: "BFL", price: 0.30, hot: true,
+    /* DEAD 2026-12-09 (WaveSpeed removed: black-forest-labs/flux-3/text-to-video-draft)
+{ id: "black-forest-labs/flux-3/text-to-video-draft", name: "FLUX 3 Draft", provider: "BFL", price: 0.30, hot: true,
       params: { resolution: null, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
-        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
+        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } }, */
 
     // Alibaba WAN
     { id: "alibaba/wan-3.0/text-to-video", name: "WAN 3.0", provider: "Alibaba", price: 0.475, hot: true,
@@ -889,8 +895,9 @@ export const MODELS = {
       params: { resolution: null, duration: null, negativePrompt: false, seed: false } },
 
     // WaveSpeed — Kandinsky
-    { id: "wavespeed-ai/kandinsky5-pro/text-to-video", name: "Kandinsky 5 Pro", provider: "WaveSpeed", price: 0.20,
-      params: { resolution: RES_KANDINSKY, aspectRatio: AR_KANDINSKY, duration: { options: [5], default: 5 }, negativePrompt: false, seed: false } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: wavespeed-ai/kandinsky5-pro/text-to-video)
+{ id: "wavespeed-ai/kandinsky5-pro/text-to-video", name: "Kandinsky 5 Pro", provider: "WaveSpeed", price: 0.20,
+      params: { resolution: RES_KANDINSKY, aspectRatio: AR_KANDINSKY, duration: { options: [5], default: 5 }, negativePrompt: false, seed: false } }, */
 
     // ─── 2026-06 additions ───
     { id: "bytedance/seedance-2.0/text-to-video", name: "Seedance 2.0", provider: "ByteDance", price: 1.08,
@@ -967,13 +974,15 @@ export const MODELS = {
     { id: "black-forest-labs/flux-3/image-to-video", name: "FLUX 3 I2V", provider: "BFL", price: 0.85, flagship: true,
       params: { resolution: RES_VIDEO_FLUX3, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "black-forest-labs/flux-3/image-to-video-draft", name: "FLUX 3 I2V Draft", provider: "BFL", price: 0.30, hot: true,
+    /* DEAD 2026-12-09 (WaveSpeed removed: black-forest-labs/flux-3/image-to-video-draft)
+{ id: "black-forest-labs/flux-3/image-to-video-draft", name: "FLUX 3 I2V Draft", provider: "BFL", price: 0.30, hot: true,
       params: { resolution: null, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
-        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
+        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } }, */
     { id: "black-forest-labs/flux-3/start-end-to-video", name: "FLUX 3 Start + End", provider: "BFL", price: 0.85,
       params: { resolution: { paramName: "resolution", options: [{ label: "720p", value: "720p" }, { label: "1080p", value: "1080p" }], default: "720p" }, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "21:9", value: "21:9" }, { label: "2:1", value: "2:1" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }], default: "16:9" }, duration: { options: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], default: 5 }, negativePrompt: false, seed: false, maxImages: 2, startEndFrames: true, startImageParam: "image", endImageParam: "last_image", optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "black-forest-labs/flux-3/start-end-to-video-draft", name: "FLUX 3 Start + End Draft", provider: "BFL", price: 0.3,
-      params: { resolution: null, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "21:9", value: "21:9" }, { label: "2:1", value: "2:1" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }], default: "16:9" }, duration: { options: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], default: 5 }, negativePrompt: false, seed: false, maxImages: 2, startEndFrames: true, startImageParam: "image", endImageParam: "last_image", optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: black-forest-labs/flux-3/start-end-to-video-draft)
+{ id: "black-forest-labs/flux-3/start-end-to-video-draft", name: "FLUX 3 Start + End Draft", provider: "BFL", price: 0.3,
+      params: { resolution: null, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "21:9", value: "21:9" }, { label: "2:1", value: "2:1" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }], default: "16:9" }, duration: { options: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], default: 5 }, negativePrompt: false, seed: false, maxImages: 2, startEndFrames: true, startImageParam: "image", endImageParam: "last_image", optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } }, */
 
     // Alibaba WAN
     { id: "alibaba/wan-3.0/image-to-video", name: "WAN 3.0 I2V", provider: "Alibaba", price: 0.475, hot: true,
@@ -1131,8 +1140,9 @@ export const MODELS = {
       params: { resolution: null, duration: null, negativePrompt: false, seed: false } },
 
     // WaveSpeed — Kandinsky I2V
-    { id: "wavespeed-ai/kandinsky5-pro/image-to-video", name: "Kandinsky 5 Pro I2V", provider: "WaveSpeed", price: 0.20,
-      params: { resolution: RES_KANDINSKY, duration: { options: [5], default: 5 }, negativePrompt: false, seed: false } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: wavespeed-ai/kandinsky5-pro/image-to-video)
+{ id: "wavespeed-ai/kandinsky5-pro/image-to-video", name: "Kandinsky 5 Pro I2V", provider: "WaveSpeed", price: 0.20,
+      params: { resolution: RES_KANDINSKY, duration: { options: [5], default: 5 }, negativePrompt: false, seed: false } }, */
 
     // ─── 2026-06 additions (standard) ───
     { id: "bytedance/seedance-2.0/image-to-video", name: "Seedance 2.0 I2V", provider: "ByteDance", price: 1.08,
@@ -1151,8 +1161,9 @@ export const MODELS = {
       params: { resolution: { paramName: "resolution", options: [{ label: "1080p", value: "1080p" }, { label: "2K", value: "2k" }, { label: "4K", value: "4k" }], default: "1080p" }, duration: { options: [5, 10, 15], default: 5 }, negativePrompt: true, seed: true, optional: { shotType: { paramName: "shot_type", type: "enum", values: ["single", "multi"], default: "single" }, enablePromptExpansion: { paramName: "enable_prompt_expansion", type: "boolean", default: false } } } },
     { id: "pixverse/pixverse-c1/image-to-video", name: "PixVerse C1 I2V", provider: "PixVerse", price: 0.25,
       params: { resolution: { paramName: "resolution", options: [{ label: "360p", value: "360p" }, { label: "540p", value: "540p" }, { label: "720p", value: "720p" }, { label: "1080p", value: "1080p" }], default: "720p" }, duration: { options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], default: 5 }, negativePrompt: false, seed: false, optional: { generateAudio: { paramName: "generate_audio_switch", type: "boolean", default: false } } } },
-    { id: "pixverse/pixverse-c1/reference-to-video", name: "PixVerse C1 Reference", provider: "PixVerse", price: 0.25,
-      params: { resolution: { paramName: "resolution", options: [{ label: "360p", value: "360p" }, { label: "540p", value: "540p" }, { label: "720p", value: "720p" }, { label: "1080p", value: "1080p" }], default: "720p" }, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }, { label: "2:3", value: "2:3" }, { label: "3:2", value: "3:2" }, { label: "21:9", value: "21:9" }], default: "16:9" }, duration: { options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], default: 5 }, negativePrompt: false, seed: true, imageParam: "images", maxImages: 7, optional: { generateAudio: { paramName: "generate_audio_switch", type: "boolean", default: false } } } },
+    /* DEAD 2026-12-09 (WaveSpeed removed: pixverse/pixverse-c1/reference-to-video)
+{ id: "pixverse/pixverse-c1/reference-to-video", name: "PixVerse C1 Reference", provider: "PixVerse", price: 0.25,
+      params: { resolution: { paramName: "resolution", options: [{ label: "360p", value: "360p" }, { label: "540p", value: "540p" }, { label: "720p", value: "720p" }, { label: "1080p", value: "1080p" }], default: "720p" }, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }, { label: "2:3", value: "2:3" }, { label: "3:2", value: "3:2" }, { label: "21:9", value: "21:9" }], default: "16:9" }, duration: { options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], default: 5 }, negativePrompt: false, seed: true, imageParam: "images", maxImages: 7, optional: { generateAudio: { paramName: "generate_audio_switch", type: "boolean", default: false } } } }, */
     { id: "pixverse/pixverse-c1/transition", name: "PixVerse C1 Transition", provider: "PixVerse", price: 1,
       params: { resolution: { paramName: "resolution", options: [{ label: "360p", value: "360p" }, { label: "540p", value: "540p" }, { label: "720p", value: "720p" }, { label: "1080p", value: "1080p" }], default: "720p" }, aspectRatio: { paramName: "aspect_ratio", options: [{ label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "1:1", value: "1:1" }, { label: "3:4", value: "3:4" }, { label: "9:16", value: "9:16" }, { label: "2:3", value: "2:3" }, { label: "3:2", value: "3:2" }, { label: "21:9", value: "21:9" }], default: "16:9" }, duration: { options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], default: 5 }, negativePrompt: false, seed: false, maxImages: 2, lastImageParam: "last_image", optional: { generateAudio: { paramName: "generate_audio_switch", type: "boolean", default: false } } } },
     { id: "pruna-ai/p-video-2-pro/image-to-video", name: "P-Video 2 Pro I2V", provider: "Pruna", price: 0.175,
@@ -1294,9 +1305,10 @@ export const MODELS = {
     { id: "black-forest-labs/flux-3/video-extend", name: "FLUX 3 Video Extend", provider: "BFL", price: 2.05,
       params: { resolution: RES_VIDEO_FLUX3, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
         optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
-    { id: "black-forest-labs/flux-3/video-extend-draft", name: "FLUX 3 Video Extend Draft", provider: "BFL", price: 0.60, hot: true,
+    /* DEAD 2026-12-09 (WaveSpeed removed: black-forest-labs/flux-3/video-extend-draft)
+{ id: "black-forest-labs/flux-3/video-extend-draft", name: "FLUX 3 Video Extend Draft", provider: "BFL", price: 0.60, hot: true,
       params: { resolution: null, aspectRatio: AR_FLUX3, duration: { options: DUR_5_20, default: 5 }, negativePrompt: false, seed: false,
-        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } },
+        optional: { generateAudio: { paramName: "generate_audio", type: "boolean", default: true } } } }, */
     { id: "black-forest-labs/flux-3/video-upscale", name: "FLUX 3 Video Upscale", provider: "BFL", price: 3.95,
       params: { resolution: null, negativePrompt: false, seed: false, noPrompt: true,
         optional: { creativity: { paramName: "creativity", type: "number", default: 1, min: 0, max: 1 }, upscaleFactor: { paramName: "upscale_factor", type: "number", default: 2, min: 1.5, max: 3 } } } },
